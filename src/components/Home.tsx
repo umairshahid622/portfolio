@@ -241,7 +241,7 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
           Full-Stack &amp; Mobile Engineer
         </p>
 
-        <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-4 font-body">
+        <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-4 font-rubik">
           <div className="hero-action">
             <AppButton href="#contact" variant="primary" size="lg">
               Contact Me

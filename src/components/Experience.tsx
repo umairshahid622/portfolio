@@ -199,21 +199,21 @@ export default function Experience() {
                 >
                 {/* Header Row: Pill Tag + Date */}
                 <div className="flex items-center justify-between gap-3 mb-3">
-                  <span className="experience-badge inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold tracking-tight">
+                  <span className="experience-badge font-rubik inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold tracking-tight">
                     {item.badge}
                   </span>
-                  <span className="text-[11.5px] font-medium text-muted">
+                  <span className="font-body text-[11.5px] font-semibold text-muted">
                     {item.shortDate} · {item.location}
                   </span>
                 </div>
 
                 {/* Role Title */}
-                <h3 className="text-[17px] sm:text-[19px] font-bold tracking-[-0.02em] leading-snug text-foreground mb-2.5">
+                <h3 className="font-rubik text-[17px] sm:text-[19px] font-bold tracking-[-0.02em] leading-snug text-foreground mb-2.5">
                   {item.role}
                 </h3>
 
                 {/* Full Resume Highlights */}
-                <ul className="space-y-1.5 mb-3.5 text-[12.5px] sm:text-[13px] leading-[1.5] text-foreground/75">
+                <ul className="font-body space-y-1.5 mb-3.5 text-[12.5px] sm:text-[13px] font-medium leading-[1.52] text-foreground/75">
                   {item.highlights.map((point, idx) => (
                     <li key={idx} className="flex items-start gap-2">
                       <span
@@ -226,7 +226,7 @@ export default function Experience() {
                 </ul>
 
                 {/* Footer Stack Line */}
-                <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted pt-2.5 border-t border-card-border/70">
+                <div className="font-body flex items-center gap-1.5 text-[11.5px] font-semibold text-muted pt-2.5 border-t border-card-border/70">
                   <span
                     aria-hidden="true"
                     className="experience-bullet-dot inline-block w-1.5 h-1.5 rounded-full shrink-0"
@@ -255,10 +255,10 @@ export default function Experience() {
                 data-timeline-label
                 className="absolute top-full left-1/2 -translate-x-1/2 mt-4 text-center whitespace-nowrap"
               >
-                <p className="text-base sm:text-lg font-bold tracking-[-0.02em] text-foreground leading-tight">
+                <p className="font-rubik text-base sm:text-lg font-bold tracking-[-0.02em] text-foreground leading-tight">
                   {item.company}
                 </p>
-                <p className="text-xs sm:text-[13px] font-medium text-muted mt-0.5">
+                <p className="font-body text-xs sm:text-[13px] font-semibold text-muted mt-0.5">
                   {item.fullDate}
                 </p>
               </div>
