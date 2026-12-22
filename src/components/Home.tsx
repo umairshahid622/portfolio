@@ -10,6 +10,8 @@ import type { NavbarHandle } from "./Navbar";
 
 gsap.registerPlugin(useGSAP);
 
+const HERO_NAME_WORDS = ["Umair", "Shahid"] as const;
+
 export interface HomeProps {
   navbarRef: RefObject<NavbarHandle | null>;
   accentColor?: AccentColor;
@@ -87,19 +89,19 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
           };
         };
 
-        const nameWords = heroContent.querySelectorAll(".hero-name-word");
+        const nameLetters = heroContent.querySelectorAll(".hero-name-letter");
         const designation = heroContent.querySelector(".hero-designation");
         const actions = heroContent.querySelectorAll(".hero-action");
 
         gsap.set(heroContent, { pointerEvents: "none" });
-        gsap.set(nameWords, { yPercent: 115, opacity: 0 });
-        if (designation) gsap.set(designation, { y: 18, opacity: 0 });
-        gsap.set(actions, { y: 16, opacity: 0 });
+        gsap.set(nameLetters, { x: 96, opacity: 0, rotation: 5 });
+        if (designation) gsap.set(designation, { x: 80, opacity: 0 });
+        gsap.set(actions, { x: 110, opacity: 0 });
 
         // Synced Master Timeline:
         // 1. Nested LetterRevealHeading timeline (letter reveal + select sweep + left un-reveal)
         // 2. Smooth glide of "Portfolio." directly to the Navbar brand slot in App.tsx
-        // 3. Flicker-free handoff + nested Navbar reveal + Home hero content reveal
+        // 3. Flicker-free handoff + nested Navbar reveal + spring-from-right Hero reveal
         const master = gsap.timeline();
 
         master.add(headingHandle.createTimeline(), 0);
@@ -129,47 +131,75 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
 
         master.add(navbarHandle.createRevealTimeline(), "-=0.18");
 
-        // Reveal Name -> Designation -> CTA buttons right as the Navbar settles
-        master.set(heroContent, { pointerEvents: "auto" }, "<+=0.06");
+        // Spring in Name letters, Designation, and Buttons from the right side
+        master.addLabel("heroReveal", "<+=0.05");
+        master.set(heroContent, { pointerEvents: "auto" }, "heroReveal");
 
         master.to(
-          nameWords,
+          nameLetters,
           {
-            yPercent: 0,
             opacity: 1,
-            duration: 0.78,
-            stagger: 0.09,
-            ease: "expo.out",
+            duration: 0.22,
+            stagger: 0.032,
+            ease: "power2.out",
+          },
+          "heroReveal"
+        );
+        master.to(
+          nameLetters,
+          {
+            x: 0,
+            rotation: 0,
+            duration: 0.95,
+            stagger: 0.032,
+            ease: "elastic.out(1, 0.56)",
             clearProps: "transform",
           },
-          "<"
+          "heroReveal"
         );
 
         if (designation) {
           master.to(
             designation,
             {
-              y: 0,
               opacity: 1,
-              duration: 0.55,
-              ease: "power3.out",
+              duration: 0.25,
+              ease: "power2.out",
+            },
+            "heroReveal+=0.22"
+          );
+          master.to(
+            designation,
+            {
+              x: 0,
+              duration: 0.85,
+              ease: "back.out(1.65)",
               clearProps: "transform",
             },
-            "-=0.45"
+            "heroReveal+=0.22"
           );
         }
 
         master.to(
           actions,
           {
-            y: 0,
             opacity: 1,
-            duration: 0.5,
-            stagger: 0.08,
-            ease: "power3.out",
+            duration: 0.22,
+            stagger: 0.1,
+            ease: "power2.out",
+          },
+          "heroReveal+=0.32"
+        );
+        master.to(
+          actions,
+          {
+            x: 0,
+            duration: 0.95,
+            stagger: 0.1,
+            ease: "elastic.out(1, 0.54)",
             clearProps: "transform",
           },
-          "-=0.32"
+          "heroReveal+=0.32"
         );
       });
 
@@ -184,9 +214,9 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
           gsap.set(heroContentRef.current, { pointerEvents: "auto" });
           gsap.set(
             heroContentRef.current.querySelectorAll(
-              ".hero-name-word, .hero-designation, .hero-action"
+              ".hero-name-letter, .hero-designation, .hero-action"
             ),
-            { opacity: 1, y: 0, yPercent: 0 }
+            { opacity: 1, x: 0, y: 0, rotation: 0 }
           );
         }
         navbarRef.current?.revealImmediate();
@@ -224,30 +254,39 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
         ref={heroContentRef}
         className="relative z-10 w-full max-w-5xl mx-auto flex flex-col items-center text-center"
       >
-        <h1 className="font-display font-normal text-[clamp(3.25rem,8.5vw,7.5rem)] tracking-[0.02em] leading-[0.98] text-foreground flex flex-wrap items-baseline justify-center gap-x-[0.28em]">
-          <span className="inline-block overflow-hidden pb-[0.12em] -mb-[0.12em]">
-            <span className="hero-name-word inline-block will-change-transform">
-              Umair
+        <h1
+          aria-label="Umair Shahid"
+          className="font-display font-normal text-[clamp(3.25rem,8.5vw,7.5rem)] tracking-[0.02em] leading-[0.98] text-foreground flex flex-wrap items-baseline justify-center gap-x-[0.28em]"
+        >
+          {HERO_NAME_WORDS.map((word) => (
+            <span
+              key={word}
+              aria-hidden="true"
+              className="inline-flex items-baseline"
+            >
+              {Array.from(word).map((char, idx) => (
+                <span
+                  key={`${word}-${idx}`}
+                  className="hero-name-letter inline-block will-change-transform"
+                >
+                  {char}
+                </span>
+              ))}
             </span>
-          </span>
-          <span className="inline-block overflow-hidden pb-[0.12em] -mb-[0.12em]">
-            <span className="hero-name-word inline-block will-change-transform">
-              Shahid
-            </span>
-          </span>
+          ))}
         </h1>
 
-        <p className="hero-designation font-body mt-4 sm:mt-5 text-base sm:text-xl md:text-2xl font-semibold tracking-[-0.01em] text-foreground/75">
+        <p className="hero-designation font-body mt-4 sm:mt-5 text-base sm:text-xl md:text-2xl font-semibold tracking-[-0.01em] text-foreground/75 will-change-transform">
           Full-Stack &amp; Mobile Engineer
         </p>
 
         <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-4 font-rubik">
-          <div className="hero-action">
+          <div className="hero-action will-change-transform">
             <AppButton href="#contact" variant="primary" size="lg">
               Contact Me
             </AppButton>
           </div>
-          <div className="hero-action">
+          <div className="hero-action will-change-transform">
             <AppButton
               href="/Resume.pdf"
               download="Umair_Shahid_Resume.pdf"
