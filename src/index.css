@@ -40,8 +40,14 @@
   --font-display: "Luckiest Guy", sans-serif;
   --font-rubik: "Rubik", sans-serif;
 
-  /* Ground & Inks */
+  /* Ground, Studio Vignette & Drafting Grid */
   --color-background: #f1ece3;
+  --color-bg-light: #f6f1e8;
+  --color-bg-edge: #e2d7c7;
+  --color-bg-vignette: #aba08f;
+  --color-bg-dot: #c8bdb0;
+
+  /* Inks */
   --color-foreground: #17140e;
   --color-muted: #999286;
 
@@ -58,6 +64,10 @@
   --font-rubik: "Rubik", sans-serif;
 
   --color-background: var(--color-background);
+  --color-bg-light: var(--color-bg-light);
+  --color-bg-edge: var(--color-bg-edge);
+  --color-bg-vignette: var(--color-bg-vignette);
+  --color-bg-dot: var(--color-bg-dot);
   --color-foreground: var(--color-foreground);
   --color-muted: var(--color-muted);
 
@@ -72,6 +82,50 @@ html,
 body {
   background-color: var(--color-background);
   color: var(--color-foreground);
+}
+
+/* ==========================================================================
+ * Studio Archival Paper Background (Dot Grid + Warm Lighting Vignette + Grain)
+ * ========================================================================== */
+.studio-paper-bg {
+  background-color: var(--color-background);
+  background-image:
+    /* 1. Bottom warm sepia grounding shadow (translucent over dots) */
+    linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-bg-vignette) 66%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg-vignette) 22%, transparent) 11%,
+      transparent 28%
+    ),
+    /* 2. Perimeter studio lens falloff (clear in center so dots stay crisp) */
+    radial-gradient(
+      ellipse 76% 70% at 50% 36%,
+      transparent 46%,
+      color-mix(in srgb, var(--color-bg-edge) 45%, transparent) 78%,
+      color-mix(in srgb, var(--color-bg-vignette) 58%, transparent) 100%
+    ),
+    /* 3. Precision archival drafting dot grid */
+    radial-gradient(
+      circle at center,
+      var(--color-bg-dot) 1.35px,
+      transparent 1.5px
+    ),
+    /* 4. Soft upper-center archival cream studio light */
+    radial-gradient(
+      ellipse 72% 62% at 50% 26%,
+      var(--color-bg-light) 0%,
+      var(--color-background) 68%,
+      var(--color-bg-edge) 100%
+    );
+  background-size: 100% 100%, 100% 100%, 42px 42px, 100% 100%;
+  background-position: center, center, 21px 21px, center;
+  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+}
+
+.studio-paper-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.032;
+  mix-blend-mode: multiply;
 }
 
 /* ==========================================================================

@@ -39,7 +39,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="site-navbar fixed top-0 left-0 right-0 z-40 w-full bg-background/90 backdrop-blur-sm">
+    <header className="site-navbar fixed top-0 left-0 right-0 z-40 w-full bg-transparent">
       <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 h-20 flex items-center justify-between gap-6">
         {/* Left Brand Target Slot — where the hero "Portfolio." lands */}
         <a
@@ -111,16 +111,6 @@ export default function Navbar({
           </div>
         </nav>
       </div>
-
-      {/* Hairline Bottom Rule that sweeps across on reveal */}
-      <div
-        aria-hidden="true"
-        className="nav-divider h-px w-full origin-left scale-x-0"
-        style={{
-          backgroundColor:
-            "color-mix(in srgb, var(--color-foreground) 14%, transparent)",
-        }}
-      />
     </header>
   );
 }

@@ -106,17 +106,7 @@ export default function Home() {
           },
         });
 
-        // Reveal Navbar divider & links right as "Portfolio." docks on the left
-        master.to(
-          ".nav-divider",
-          {
-            scaleX: 1,
-            duration: 0.65,
-            ease: "expo.out",
-          },
-          "-=0.22"
-        );
-
+        // Reveal Navbar links right as "Portfolio." docks on the left
         master.fromTo(
           ".nav-reveal-item",
           { y: -14, opacity: 0 },
@@ -128,7 +118,7 @@ export default function Home() {
             ease: "expo.out",
             clearProps: "transform",
           },
-          "<+=0.06"
+          "-=0.18"
         );
       });
 
@@ -140,7 +130,6 @@ export default function Home() {
           });
         }
         gsap.set(".nav-brand", { opacity: 1 });
-        gsap.set(".nav-divider", { scaleX: 1 });
         gsap.set(".nav-reveal-item", { opacity: 1, y: 0 });
       });
 
@@ -155,7 +144,7 @@ export default function Home() {
 
       <section
         id="home"
-        className="min-h-screen w-full bg-background text-foreground flex items-center justify-center px-6 overflow-x-clip select-none"
+        className="min-h-screen w-full bg-transparent text-foreground flex items-center justify-center px-6 overflow-x-clip select-none"
       >
         <div
           ref={stageHeadingWrapRef}
