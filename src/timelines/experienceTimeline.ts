@@ -95,15 +95,35 @@ export function createExperienceTimeline(
     };
   };
 
+  // Resolve each milestone's CSS variable accent color for smooth GSAP axis color morphing
+  const rootStyles = getComputedStyle(document.documentElement);
+  const resolveNodeAccent = (node: HTMLElement): string => {
+    const accentName = node.dataset.accent;
+    if (accentName) {
+      const val = rootStyles.getPropertyValue(`--color-${accentName}`).trim();
+      if (val) return val;
+    }
+    return rootStyles.getPropertyValue("--color-foreground").trim() || "#17140e";
+  };
+  const nodeAccents = nodes.map(resolveNodeAccent);
+
   const initial = measure();
 
   // Anchor track at milestone 0; keep all cards hidden strictly above their stem (y: 0)
   gsap.set(track, { x: initial.xFor(0) });
   if (leadBar) {
-    gsap.set(leadBar, { scaleX: 0, transformOrigin: "left center" });
+    gsap.set(leadBar, {
+      scaleX: 0,
+      transformOrigin: "left center",
+      backgroundColor: nodeAccents[0],
+    });
   }
   if (progressBar) {
-    gsap.set(progressBar, { scaleX: 0, transformOrigin: "left center" });
+    gsap.set(progressBar, {
+      scaleX: 0,
+      transformOrigin: "left center",
+      backgroundColor: nodeAccents[0],
+    });
   }
 
   cards.forEach((card, i) => {
@@ -366,6 +386,19 @@ export function createExperienceTimeline(
         progressBar,
         {
           scaleX: () => measure().progressFor(i),
+          backgroundColor: nodeAccents[i],
+          duration: glideDur,
+          ease: "none",
+        },
+        segCursor
+      );
+    }
+
+    if (leadBar) {
+      tl.to(
+        leadBar,
+        {
+          backgroundColor: nodeAccents[i],
           duration: glideDur,
           ease: "none",
         },

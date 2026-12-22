@@ -1,5 +1,9 @@
+import type { CSSProperties } from "react";
+import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
+
 export interface ExperienceItem {
   id: string;
+  accent: AccentColor;
   watermarkDate: string;
   badge: string;
   shortDate: string;
@@ -14,6 +18,7 @@ export interface ExperienceItem {
 const WORK_EXPERIENCE: readonly ExperienceItem[] = [
   {
     id: "dpl-axian",
+    accent: "orange",
     watermarkDate: "2025",
     badge: "Fixed-Term Contract",
     shortDate: "Oct 2025 – Mar 2026",
@@ -31,6 +36,7 @@ const WORK_EXPERIENCE: readonly ExperienceItem[] = [
   },
   {
     id: "bx-technologies",
+    accent: "purple",
     watermarkDate: "2024",
     badge: "Intern · During University",
     shortDate: "Apr – Oct 2024",
@@ -47,6 +53,7 @@ const WORK_EXPERIENCE: readonly ExperienceItem[] = [
   },
   {
     id: "cyber-recon",
+    accent: "green",
     watermarkDate: "2022",
     badge: "Intern · During University",
     shortDate: "Aug – Dec 2022",
@@ -163,6 +170,8 @@ export default function Experience() {
             <article
               key={item.id}
               data-timeline-node
+              data-accent={item.accent}
+              style={{ "--card-accent": ACCENT_VAR[item.accent] } as CSSProperties}
               className="relative shrink-0 w-[min(90vw,760px)] flex flex-col items-center font-rubik"
             >
               {/* Giant Ultra-Light Date Watermark Behind the Card */}
@@ -186,11 +195,11 @@ export default function Experience() {
               >
                 <div
                   data-timeline-card
-                  className="experience-card w-full rounded-2xl bg-card border border-card-border p-5 sm:px-7 sm:py-5 origin-bottom will-change-transform"
+                  className="experience-card w-full rounded-2xl bg-card border p-5 sm:px-7 sm:py-5 origin-bottom will-change-transform"
                 >
                 {/* Header Row: Pill Tag + Date */}
                 <div className="flex items-center justify-between gap-3 mb-3">
-                  <span className="inline-flex items-center rounded-md bg-card-pill px-2.5 py-1 text-[11px] font-semibold tracking-tight text-foreground">
+                  <span className="experience-badge inline-flex items-center rounded-md px-2.5 py-1 text-[11px] font-semibold tracking-tight">
                     {item.badge}
                   </span>
                   <span className="text-[11.5px] font-medium text-muted">
@@ -209,7 +218,7 @@ export default function Experience() {
                     <li key={idx} className="flex items-start gap-2">
                       <span
                         aria-hidden="true"
-                        className="mt-[0.48em] inline-block w-1 h-1 rounded-full bg-foreground/45 shrink-0"
+                        className="experience-bullet-dot mt-[0.48em] inline-block w-1.5 h-1.5 rounded-full shrink-0"
                       />
                       <span>{point}</span>
                     </li>
@@ -220,7 +229,7 @@ export default function Experience() {
                 <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted pt-2.5 border-t border-card-border/70">
                   <span
                     aria-hidden="true"
-                    className="inline-block w-1.5 h-1.5 rounded-full bg-muted/60 shrink-0"
+                    className="experience-bullet-dot inline-block w-1.5 h-1.5 rounded-full shrink-0"
                   />
                   <span>{item.stack}</span>
                 </div>
@@ -231,14 +240,14 @@ export default function Experience() {
               <span
                 aria-hidden="true"
                 data-timeline-stem
-                className="relative z-10 block w-px h-6 bg-foreground/75 origin-bottom will-change-transform"
+                className="experience-stem relative z-10 block w-px h-6 origin-bottom will-change-transform"
               />
 
               {/* Axis Dot Sitting Centered on the Horizontal Hairline */}
               <span
                 aria-hidden="true"
                 data-timeline-dot
-                className="experience-dot-ring relative z-20 block w-2.5 h-2.5 -mb-[5px] rounded-full bg-foreground will-change-transform"
+                className="experience-dot experience-dot-ring relative z-20 block w-2.5 h-2.5 -mb-[5px] rounded-full will-change-transform"
               />
 
               {/* Milestone Label Directly Below the Axis Dot */}
