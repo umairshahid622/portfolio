@@ -32,32 +32,32 @@ const DESCRIPTION_WORDS = ABOUT_DESCRIPTION_SEGMENTS.flatMap((seg) =>
     }))
 );
 
-// Precision dial stops arranged radially every 24deg around the wheel (25% at 0deg / 12 o'clock)
+// Precision dial stops arranged radially every 20deg around the wide wheel (25% at 0deg / 12 o'clock)
 const DIAL_STOPS = [
-  { angle: -96, label: "8%", isHero: false },
-  { angle: -72, label: "14%", isHero: false },
-  { angle: -48, label: "19%", isHero: false },
-  { angle: -24, label: "21%", isHero: false },
+  { angle: -80, label: "8%", isHero: false },
+  { angle: -60, label: "14%", isHero: false },
+  { angle: -40, label: "19%", isHero: false },
+  { angle: -20, label: "21%", isHero: false },
   { angle: 0, label: "25%", isHero: true },
-  { angle: 24, label: "34%", isHero: false },
-  { angle: 48, label: "46%", isHero: false },
-  { angle: 72, label: "62%", isHero: false },
-  { angle: 96, label: "78%", isHero: false },
-  { angle: 120, label: "91%", isHero: false },
+  { angle: 20, label: "34%", isHero: false },
+  { angle: 40, label: "46%", isHero: false },
+  { angle: 60, label: "62%", isHero: false },
+  { angle: 80, label: "78%", isHero: false },
+  { angle: 100, label: "91%", isHero: false },
 ] as const;
 
 // Radial subdivision ticks: 1 major tick under each number + 4 minor ticks between pairs
 const DIAL_TICKS = Array.from({ length: 56 }, (_, idx) => {
-  const angle = -120 + idx * 4.8;
+  const angle = -100 + idx * 4;
   const isMajor = idx % 5 === 0;
   return { angle, isMajor };
 });
 
-const DIAL_CX = 480;
-const DIAL_CY = 485;
-const DIAL_OUTER_R = 452;
-const DIAL_NUM_R = 378;
-const DIAL_TICK_OUTER_R = 324;
+const DIAL_CX = 600;
+const DIAL_CY = 625;
+const DIAL_OUTER_R = 595;
+const DIAL_NUM_R = 516;
+const DIAL_TICK_OUTER_R = 460;
 
 export default function About() {
   return (
@@ -118,15 +118,15 @@ export default function About() {
         </div>
       </div>
 
-      {/* Precision Semicircular Scroll Dial (rotates on scroll -> locks on 25%) */}
+      {/* Precision Semicircular Scroll Dial (spans our max-w-7xl page container with padding) */}
       <div
         aria-hidden="true"
         data-about-dial-stage
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-15 flex items-end justify-center px-4 select-none will-change-transform"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-15 w-full max-w-7xl mx-auto px-6 sm:px-10 flex items-end justify-center select-none will-change-transform"
       >
         <svg
-          viewBox="0 0 960 450"
-          className="w-[min(96vw,960px)] h-auto max-h-[70vh] overflow-visible"
+          viewBox="0 0 1200 440"
+          className="w-full h-auto overflow-visible"
         >
           <defs>
             {/* Tangential motion blur for the spinning dial wheel */}
@@ -204,7 +204,7 @@ export default function About() {
                     dominantBaseline="central"
                     data-dial-25={isHero ? "true" : undefined}
                     className="font-body font-bold"
-                    fontSize="52"
+                    fontSize="56"
                     letterSpacing="-0.03em"
                     fill="var(--color-foreground)"
                   >

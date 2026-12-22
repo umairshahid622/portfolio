@@ -200,7 +200,7 @@ export function createAboutTimeline(
     gsap.set(dialStage, { opacity: 0, y: 110, scale: 0.96 });
   }
   if (dialWheel) {
-    gsap.set(dialWheel, { svgOrigin: "0 0", rotation: 96 });
+    gsap.set(dialWheel, { svgOrigin: "0 0", rotation: 80 });
   }
   if (dial25El) {
     gsap.set(dial25El, { fill: inkColor, opacity: 1 });
@@ -345,7 +345,7 @@ export function createAboutTimeline(
   if (dialWheel) {
     tl.fromTo(
       dialWheel,
-      { svgOrigin: "0 0", rotation: 96 },
+      { svgOrigin: "0 0", rotation: 80 },
       {
         svgOrigin: "0 0",
         rotation: 0,
