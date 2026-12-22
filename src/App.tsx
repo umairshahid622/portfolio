@@ -16,6 +16,10 @@ import {
   createAboutTimeline,
 } from "./timelines/aboutTimeline";
 import {
+  applySkillsReducedMotion,
+  createSkillsTimeline,
+} from "./timelines/skillsTimeline";
+import {
   applyExperienceReducedMotion,
   createExperienceTimeline,
 } from "./timelines/experienceTimeline";
@@ -51,7 +55,12 @@ export default function App() {
         >
           <About />
         </SectionTimeline>
-        <Skills />
+        <SectionTimeline
+          timeline={createSkillsTimeline}
+          onReducedMotion={applySkillsReducedMotion}
+        >
+          <Skills />
+        </SectionTimeline>
         <SectionTimeline
           timeline={createExperienceTimeline}
           onReducedMotion={applyExperienceReducedMotion}

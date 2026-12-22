@@ -226,6 +226,57 @@ body {
 }
 
 /* ==========================================================================
+ * Skills Vertical Roller Pill & Empty Card Tokens
+ * ========================================================================== */
+.skills-pill {
+  background-color: var(--color-card);
+  border-color: color-mix(
+    in srgb,
+    var(--pill-accent, var(--color-green)) 28%,
+    var(--color-card-border)
+  );
+  box-shadow:
+    0 14px 34px -12px
+      color-mix(in srgb, var(--pill-accent, var(--color-green)) 24%, transparent),
+    0 4px 14px -4px color-mix(in srgb, var(--color-foreground) 8%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--color-card) 90%, transparent);
+}
+
+.skills-roller-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 18%,
+    #000 82%,
+    transparent 100%
+  );
+}
+
+.skills-empty-card {
+  background-color: var(--color-card);
+  border-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-border)) 22%,
+    var(--color-card-border)
+  );
+  box-shadow:
+    0 16px 36px -18px
+      color-mix(
+        in srgb,
+        var(--card-accent, var(--color-foreground)) 14%,
+        color-mix(in srgb, var(--color-foreground) 10%, transparent)
+      ),
+    0 2px 6px color-mix(in srgb, var(--color-foreground) 4%, transparent);
+}
+
+/* ==========================================================================
  * Directional Ripple Button Architecture (CSS Variables-Driven)
  * ========================================================================== */
 .app-btn {
