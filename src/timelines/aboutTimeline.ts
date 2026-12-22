@@ -464,7 +464,7 @@ export function createAboutTimeline(
     );
   }
 
-  // Beat 4: Comfortable reading pause before releasing to #projects
+  // Beat 4: Comfortable reading pause before releasing to #skills
   tl.to({}, { duration: 0.35 });
 
   // 3. Velocity-Driven Motion Blur for the spinning dial wheel & flying "25%"

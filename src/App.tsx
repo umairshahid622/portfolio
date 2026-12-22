@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import Home from "./components/Home";
 import About from "./components/About";
-import Projects from "./components/Projects";
 import Skills from "./components/Skills";
 import Experience from "./components/Experience";
+import Projects from "./components/Projects";
 import Contact from "./components/Contact";
 import Navbar, { type NavbarHandle } from "./components/Navbar";
 import SectionTimeline from "./components/SectionTimeline";
@@ -51,7 +51,6 @@ export default function App() {
         >
           <About />
         </SectionTimeline>
-        <Projects />
         <Skills />
         <SectionTimeline
           timeline={createExperienceTimeline}
@@ -59,6 +58,7 @@ export default function App() {
         >
           <Experience />
         </SectionTimeline>
+        <Projects />
         <Contact />
       </main>
     </div>

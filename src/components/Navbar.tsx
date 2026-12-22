@@ -19,18 +19,18 @@ interface NavLinkItem {
 
 const NAV_LINKS: readonly NavLinkItem[] = [
   { label: "About", href: "#about", strokeColor: "var(--color-orange)" },
-  { label: "Projects", href: "#projects", strokeColor: "var(--color-purple)" },
   { label: "Skills", href: "#skills", strokeColor: "var(--color-green)" },
   { label: "Experience", href: "#experience", strokeColor: "var(--color-blue)" },
+  { label: "Projects", href: "#projects", strokeColor: "var(--color-purple)" },
   { label: "Contact", href: "#contact", strokeColor: "var(--color-pink)" },
 ];
 
 const TRACKED_SECTION_IDS = [
   "home",
   "about",
-  "projects",
   "skills",
   "experience",
+  "projects",
   "contact",
 ] as const;
 
