@@ -199,8 +199,10 @@ const LetterRevealHeading = forwardRef<
 
       {/* Split Letters (trailing dot highlighted in accent color) */}
       <span
+        data-reveal-text="true"
         aria-hidden="true"
         className="relative z-10 inline-flex items-baseline"
+        style={{ fontKerning: "none" }}
       >
         {chars.map((char, index) => {
           const isTrailingDot = index === chars.length - 1 && char === ".";

@@ -46,10 +46,28 @@ export default function Navbar({
           ref={brandRef}
           href="#home"
           onClick={() => handleSelect(null)}
+          aria-label="Portfolio."
           className="nav-brand opacity-0 font-display font-normal text-2xl sm:text-3xl tracking-[0.02em] leading-none text-foreground inline-flex items-baseline pt-[0.14em] select-none shrink-0"
+          style={{ fontKerning: "none" }}
         >
-          <span>Portfolio</span>
-          <span className="text-pink">.</span>
+          <span
+            data-brand-text="true"
+            aria-hidden="true"
+            className="inline-flex items-baseline"
+          >
+            {Array.from("Portfolio.").map((char, i) => (
+              <span
+                key={i}
+                className={
+                  char === "."
+                    ? "inline-block text-pink"
+                    : "inline-block"
+                }
+              >
+                {char}
+              </span>
+            ))}
+          </span>
         </a>
 
         {/* Navigation Links + Resume Action */}
