@@ -1,5 +1,6 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { SectionTimelineResult } from "../components/SectionTimeline";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -13,10 +14,12 @@ gsap.registerPlugin(ScrollTrigger);
  * - While pinned, scrolling moves the track and axis progress line in 1:1 sync;
  *   the exact instant the line touches Dot i at viewport center, Dot i pops,
  *   the vertical stem zips up, and Card i springs & jiggles open right above the line.
+ * - Dual-layer depth parallax separates the far background year watermark
+ *   from the foreground card both while scrolling horizontally and on pointer movement.
  */
 export function createExperienceTimeline(
   scopeEl: HTMLElement
-): gsap.core.Timeline | void {
+): SectionTimelineResult {
   const section = scopeEl.querySelector<HTMLElement>(
     "[data-experience-section]"
   );
@@ -48,6 +51,12 @@ export function createExperienceTimeline(
   );
   const labels = nodes.map((n) =>
     n.querySelector<HTMLElement>("[data-timeline-label]")
+  );
+  const pointerBgLayers = Array.from(
+    scopeEl.querySelectorAll<HTMLElement>("[data-pointer-parallax-bg]")
+  );
+  const pointerCardLayers = Array.from(
+    scopeEl.querySelectorAll<HTMLElement>("[data-pointer-parallax-card]")
   );
 
   const measure = () => {
@@ -91,10 +100,11 @@ export function createExperienceTimeline(
     gsap.set(progressBar, { scaleX: 0, transformOrigin: "left center" });
   }
 
-  cards.forEach((card) => {
+  cards.forEach((card, i) => {
     if (!card) return;
     gsap.set(card, {
       opacity: 0,
+      x: i === 0 ? 0 : 48,
       y: 0,
       scaleX: 0.86,
       scaleY: 0.12,
@@ -113,9 +123,13 @@ export function createExperienceTimeline(
     gsap.set(dot, { scale: 0.55, opacity: 0.32 });
   });
 
-  watermarks.forEach((wm) => {
+  watermarks.forEach((wm, i) => {
     if (!wm) return;
-    gsap.set(wm, { opacity: 0, y: 22 });
+    gsap.set(wm, {
+      opacity: 0,
+      x: i === 0 ? 0 : -120,
+      y: 22,
+    });
   });
 
   labels.forEach((label) => {
@@ -326,9 +340,11 @@ export function createExperienceTimeline(
     0
   );
 
-  // Build horizontal glides & exact 1:1 axis line extensions between dots
+  // Build horizontal glides, axis line extensions, and opposing scroll depth parallax
   let segCursor = holdDur;
   for (let i = 1; i < nodes.length; i++) {
+    const prevIdx = i - 1;
+
     tl.to(
       track,
       {
@@ -351,13 +367,113 @@ export function createExperienceTimeline(
       );
     }
 
+    // Outgoing milestone parallax: far bg year lags behind (+145px), foreground card leads ahead (-58px)
+    const prevWm = watermarks[prevIdx];
+    const prevCard = cards[prevIdx];
+    if (prevWm) {
+      tl.to(
+        prevWm,
+        { x: 145, duration: glideDur, ease: "none" },
+        segCursor
+      );
+    }
+    if (prevCard) {
+      tl.to(
+        prevCard,
+        { x: -58, duration: glideDur, ease: "none" },
+        segCursor
+      );
+    }
+
+    // Incoming milestone parallax: settles cleanly to x: 0 right as line touches Dot i
+    const nextWm = watermarks[i];
+    const nextCard = cards[i];
+    if (nextWm) {
+      tl.fromTo(
+        nextWm,
+        { x: -120 },
+        { x: 0, duration: glideDur, ease: "none" },
+        segCursor
+      );
+    }
+    if (nextCard) {
+      tl.fromTo(
+        nextCard,
+        { x: 48 },
+        { x: 0, duration: glideDur, ease: "none" },
+        segCursor
+      );
+    }
+
     // Hold at Dot i after touch so user enjoys the spring-jiggle reveal & reads the card
     const touchAt = segCursor + glideDur;
     tl.to({}, { duration: holdDur }, touchAt);
     segCursor = touchAt + holdDur;
   }
 
-  return tl;
+  // 3. Interactive Pointer Depth Parallax (fine pointers only)
+  // Background year shifts deeper/opposite; foreground card floats subtly forward
+  let cleanupPointer: (() => void) | undefined;
+
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia("(pointer: fine)").matches &&
+    (pointerBgLayers.length > 0 || pointerCardLayers.length > 0)
+  ) {
+    const bgXSetters = pointerBgLayers.map((el) =>
+      gsap.quickTo(el, "x", { duration: 0.75, ease: "power3.out" })
+    );
+    const bgYSetters = pointerBgLayers.map((el) =>
+      gsap.quickTo(el, "y", { duration: 0.75, ease: "power3.out" })
+    );
+    const cardXSetters = pointerCardLayers.map((el) =>
+      gsap.quickTo(el, "x", { duration: 0.65, ease: "power3.out" })
+    );
+    const cardYSetters = pointerCardLayers.map((el) =>
+      gsap.quickTo(el, "y", { duration: 0.65, ease: "power3.out" })
+    );
+
+    const handlePointerMove = (e: PointerEvent) => {
+      const rect = section.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+
+      const bgX = -nx * 30;
+      const bgY = -ny * 14;
+      const cardX = nx * 10;
+      const cardY = Math.min(0, ny * 6) + Math.max(0, ny * 2);
+
+      bgXSetters.forEach((set) => set(bgX));
+      bgYSetters.forEach((set) => set(bgY));
+      cardXSetters.forEach((set) => set(cardX));
+      cardYSetters.forEach((set) => set(cardY));
+    };
+
+    const handlePointerLeave = () => {
+      bgXSetters.forEach((set) => set(0));
+      bgYSetters.forEach((set) => set(0));
+      cardXSetters.forEach((set) => set(0));
+      cardYSetters.forEach((set) => set(0));
+    };
+
+    section.addEventListener("pointermove", handlePointerMove, {
+      passive: true,
+    });
+    section.addEventListener("pointerleave", handlePointerLeave, {
+      passive: true,
+    });
+
+    cleanupPointer = () => {
+      section.removeEventListener("pointermove", handlePointerMove);
+      section.removeEventListener("pointerleave", handlePointerLeave);
+    };
+  }
+
+  return {
+    timeline: tl,
+    cleanup: cleanupPointer,
+  };
 }
 
 /**
@@ -373,7 +489,7 @@ export function applyExperienceReducedMotion(scopeEl: HTMLElement): void {
   }
   gsap.set(
     scopeEl.querySelectorAll(
-      "[data-timeline-card], [data-timeline-label], [data-timeline-watermark], [data-timeline-dot]"
+      "[data-timeline-card], [data-timeline-label], [data-timeline-watermark], [data-timeline-dot], [data-pointer-parallax-bg], [data-pointer-parallax-card]"
     ),
     { opacity: 1, y: 0, x: 0, scale: 1, scaleX: 1, scaleY: 1, rotation: 0 }
   );

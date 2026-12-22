@@ -134,14 +134,23 @@ export default function Experience() {
                 data-timeline-watermark
                 className="experience-watermark pointer-events-none select-none absolute -top-20 sm:-top-[5.25rem] inset-x-0 text-center font-rubik font-extrabold text-[clamp(5.75rem,10.5vw,9.25rem)] leading-none tracking-[-0.04em] whitespace-nowrap z-0 will-change-transform"
               >
-                {item.watermarkDate}
+                <span
+                  data-pointer-parallax-bg
+                  className="inline-block will-change-transform"
+                >
+                  {item.watermarkDate}
+                </span>
               </span>
 
-              {/* Floating Editorial Card */}
+              {/* Floating Editorial Card (Pointer Parallax Outer + Spring Reveal Inner) */}
               <div
-                data-timeline-card
-                className="experience-card relative z-20 w-full rounded-2xl bg-card border border-card-border p-5 sm:px-7 sm:py-5 origin-bottom will-change-transform"
+                data-pointer-parallax-card
+                className="relative z-20 w-full will-change-transform"
               >
+                <div
+                  data-timeline-card
+                  className="experience-card w-full rounded-2xl bg-card border border-card-border p-5 sm:px-7 sm:py-5 origin-bottom will-change-transform"
+                >
                 {/* Header Row: Pill Tag + Date */}
                 <div className="flex items-center justify-between gap-3 mb-3">
                   <span className="inline-flex items-center rounded-md bg-card-pill px-2.5 py-1 text-[11px] font-semibold tracking-tight text-foreground">
@@ -177,6 +186,7 @@ export default function Experience() {
                     className="inline-block w-1.5 h-1.5 rounded-full bg-muted/60 shrink-0"
                   />
                   <span>{item.stack}</span>
+                </div>
                 </div>
               </div>
 

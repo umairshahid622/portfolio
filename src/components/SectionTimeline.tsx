@@ -10,9 +10,14 @@ import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
+export type SectionTimelineResult =
+  | gsap.core.Timeline
+  | { timeline?: gsap.core.Timeline | null; cleanup?: () => void }
+  | void;
+
 export type SectionTimelineBuilder = (
   scopeEl: HTMLElement
-) => gsap.core.Timeline | void;
+) => SectionTimelineResult;
 
 export interface SectionTimelineHandle {
   getTimeline: () => gsap.core.Timeline | null;
@@ -48,8 +53,19 @@ const SectionTimeline = forwardRef<SectionTimelineHandle, SectionTimelineProps>(
 
         mm.add("(prefers-reduced-motion: no-preference)", () => {
           const built = timeline(scopeEl);
-          timelineRef.current = built ?? null;
+          const isObjectResult =
+            built !== null &&
+            typeof built === "object" &&
+            !("tweenTo" in built);
+
+          timelineRef.current = isObjectResult
+            ? (built.timeline ?? null)
+            : ((built as gsap.core.Timeline | undefined) ?? null);
+
+          const cleanup = isObjectResult ? built.cleanup : undefined;
+
           return () => {
+            cleanup?.();
             timelineRef.current = null;
           };
         });
