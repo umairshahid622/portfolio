@@ -72,36 +72,42 @@ export default function Experience() {
       id="experience"
       data-experience-section
       aria-labelledby="experience-heading"
-      className="relative h-screen w-full bg-transparent text-foreground flex flex-col overflow-hidden"
+      className="relative h-screen w-full bg-transparent text-foreground overflow-hidden"
     >
-      {/* Top-Left Section Heading */}
-      <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 pt-22 sm:pt-24 shrink-0">
-        <h2
-          id="experience-heading"
-          className="font-display font-normal text-4xl sm:text-5xl md:text-6xl tracking-[0.02em] leading-none text-foreground"
-        >
-          Work Experience
-        </h2>
-      </div>
-
-      {/* Horizontal Timeline Stage (1 card visible in viewport at a time) */}
+      {/* Unified Full-Viewport Stage (Heading + Timeline in One Container — Zero Watermark Clipping) */}
       <div
         data-experience-viewport
-        className="relative flex-1 w-full overflow-hidden flex items-center"
+        className="relative h-full w-full flex items-end"
       >
+        {/* Top-Left Section Heading */}
+        <div className="pointer-events-none absolute top-0 inset-x-0 z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-22 sm:pt-24">
+          <h2
+            id="experience-heading"
+            className="pointer-events-auto font-display font-normal text-4xl sm:text-5xl md:text-6xl tracking-[0.02em] leading-none text-foreground"
+          >
+            Work Experience
+          </h2>
+        </div>
+
         <div
           data-experience-track
-          className="relative flex items-end will-change-transform px-[50vw] gap-[55vw] pb-24 pt-12"
+          className="relative flex items-end will-change-transform px-[50vw] gap-[55vw] pb-[clamp(4.75rem,9vh,7rem)]"
         >
           {/* Full-Span Horizontal Axis Hairline + Subtle Ruler Ticks */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 right-0 bottom-24 h-px bg-timeline-line"
+            className="pointer-events-none absolute left-0 right-0 bottom-[clamp(4.75rem,9vh,7rem)] h-px bg-timeline-line"
           >
+            {/* Leading Progress Hairline (left edge -> first dot on section enter) */}
+            <div
+              data-timeline-lead
+              className="absolute top-1/2 -translate-y-1/2 h-[1.5px] bg-foreground will-change-transform origin-left"
+            />
+
             {/* Active Scrubbed Progress Hairline (positioned between first & last dot by GSAP) */}
             <div
               data-timeline-progress
-              className="absolute top-1/2 -translate-y-1/2 h-[1.5px] bg-foreground will-change-transform"
+              className="absolute top-1/2 -translate-y-1/2 h-[1.5px] bg-foreground will-change-transform origin-left"
             />
 
             {/* Evenly Spaced Vertical Ruler Ticks */}
@@ -126,7 +132,7 @@ export default function Experience() {
               <span
                 aria-hidden="true"
                 data-timeline-watermark
-                className="experience-watermark pointer-events-none select-none absolute -top-20 sm:-top-24 left-1/2 -translate-x-1/2 font-rubik font-extrabold text-[clamp(6rem,11vw,9.75rem)] leading-none tracking-[-0.04em] whitespace-nowrap z-0 will-change-transform"
+                className="experience-watermark pointer-events-none select-none absolute -top-20 sm:-top-[5.25rem] inset-x-0 text-center font-rubik font-extrabold text-[clamp(5.75rem,10.5vw,9.25rem)] leading-none tracking-[-0.04em] whitespace-nowrap z-0 will-change-transform"
               >
                 {item.watermarkDate}
               </span>
@@ -134,7 +140,7 @@ export default function Experience() {
               {/* Floating Editorial Card */}
               <div
                 data-timeline-card
-                className="experience-card relative z-10 w-full rounded-2xl bg-card border border-card-border p-5 sm:px-7 sm:py-5 will-change-transform"
+                className="experience-card relative z-20 w-full rounded-2xl bg-card border border-card-border p-5 sm:px-7 sm:py-5 origin-bottom will-change-transform"
               >
                 {/* Header Row: Pill Tag + Date */}
                 <div className="flex items-center justify-between gap-3 mb-3">
@@ -177,14 +183,15 @@ export default function Experience() {
               {/* Vertical Connector Stem Down to Axis */}
               <span
                 aria-hidden="true"
-                className="relative z-10 block w-px h-6 bg-timeline-line"
+                data-timeline-stem
+                className="relative z-10 block w-px h-6 bg-foreground/75 origin-bottom will-change-transform"
               />
 
               {/* Axis Dot Sitting Centered on the Horizontal Hairline */}
               <span
                 aria-hidden="true"
                 data-timeline-dot
-                className="experience-dot-ring relative z-20 block w-2.5 h-2.5 -mb-[5px] rounded-full bg-foreground"
+                className="experience-dot-ring relative z-20 block w-2.5 h-2.5 -mb-[5px] rounded-full bg-foreground will-change-transform"
               />
 
               {/* Milestone Label Directly Below the Axis Dot */}

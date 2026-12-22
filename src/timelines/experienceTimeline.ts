@@ -6,6 +6,13 @@ gsap.registerPlugin(ScrollTrigger);
 /**
  * Builds the standalone pinned horizontal-scroll GSAP timeline
  * for the Work Experience section (left -> right progression).
+ *
+ * Choreography:
+ * - On entering the section, the leading axis line sweeps from the left edge
+ *   into Dot 0 and triggers Card 0's spring-jiggle reveal right above the stem.
+ * - While pinned, scrolling moves the track and axis progress line in 1:1 sync;
+ *   the exact instant the line touches Dot i at viewport center, Dot i pops,
+ *   the vertical stem zips up, and Card i springs & jiggles open right above the line.
  */
 export function createExperienceTimeline(
   scopeEl: HTMLElement
@@ -23,11 +30,18 @@ export function createExperienceTimeline(
 
   if (!section || !viewport || !track || nodes.length === 0) return;
 
+  const leadBar = scopeEl.querySelector<HTMLElement>("[data-timeline-lead]");
   const progressBar = scopeEl.querySelector<HTMLElement>(
     "[data-timeline-progress]"
   );
   const cards = nodes.map((n) =>
     n.querySelector<HTMLElement>("[data-timeline-card]")
+  );
+  const stems = nodes.map((n) =>
+    n.querySelector<HTMLElement>("[data-timeline-stem]")
+  );
+  const dots = nodes.map((n) =>
+    n.querySelector<HTMLElement>("[data-timeline-dot]")
   );
   const watermarks = nodes.map((n) =>
     n.querySelector<HTMLElement>("[data-timeline-watermark]")
@@ -37,18 +51,19 @@ export function createExperienceTimeline(
   );
 
   const measure = () => {
-    const first = nodes[0];
-    const last = nodes[nodes.length - 1];
     const viewportCenter = viewport.clientWidth / 2;
+    const centers = nodes.map((n) => n.offsetLeft + n.offsetWidth / 2);
+    const firstCenter = centers[0];
+    const lastCenter = centers[centers.length - 1];
+    const totalSpan = Math.max(1, lastCenter - firstCenter);
 
-    const firstCenter = first.offsetLeft + first.offsetWidth / 2;
-    const lastCenter = last.offsetLeft + last.offsetWidth / 2;
+    if (leadBar) {
+      gsap.set(leadBar, {
+        left: 0,
+        width: firstCenter,
+      });
+    }
 
-    const startX = viewportCenter - firstCenter;
-    const endX = viewportCenter - lastCenter;
-    const travel = Math.abs(endX - startX);
-
-    // Position the active progress segment directly between first and last dots
     if (progressBar) {
       gsap.set(progressBar, {
         left: firstCenter,
@@ -56,41 +71,219 @@ export function createExperienceTimeline(
       });
     }
 
-    return { startX, endX, travel };
+    return {
+      centers,
+      totalSpan,
+      xFor: (index: number) => viewportCenter - centers[index],
+      progressFor: (index: number) =>
+        nodes.length > 1 ? (centers[index] - firstCenter) / totalSpan : 1,
+    };
   };
 
   const initial = measure();
 
-  // Place track at first milestone before scroll begins
-  gsap.set(track, { x: initial.startX });
+  // Anchor track at milestone 0; keep all cards hidden strictly above their stem (y: 0)
+  gsap.set(track, { x: initial.xFor(0) });
+  if (leadBar) {
+    gsap.set(leadBar, { scaleX: 0, transformOrigin: "left center" });
+  }
   if (progressBar) {
     gsap.set(progressBar, { scaleX: 0, transformOrigin: "left center" });
   }
 
-  // Initial focus states: milestone 0 active, upcoming milestones softly receded
-  cards.forEach((card, i) => {
+  cards.forEach((card) => {
     if (!card) return;
     gsap.set(card, {
-      opacity: i === 0 ? 1 : 0.42,
-      y: i === 0 ? 0 : 12,
-      scale: i === 0 ? 1 : 0.96,
+      opacity: 0,
+      y: 0,
+      scaleX: 0.86,
+      scaleY: 0.12,
+      rotation: -1.8,
+      transformOrigin: "bottom center",
     });
   });
 
-  labels.forEach((label, i) => {
-    if (!label) return;
-    gsap.set(label, { opacity: i === 0 ? 1 : 0.45 });
+  stems.forEach((stem) => {
+    if (!stem) return;
+    gsap.set(stem, { scaleY: 0, transformOrigin: "bottom center" });
   });
 
-  watermarks.forEach((wm, i) => {
+  dots.forEach((dot) => {
+    if (!dot) return;
+    gsap.set(dot, { scale: 0.55, opacity: 0.32 });
+  });
+
+  watermarks.forEach((wm) => {
     if (!wm) return;
-    gsap.set(wm, {
-      x: i === 0 ? 0 : 44,
-      opacity: i === 0 ? 1 : 0.35,
-    });
+    gsap.set(wm, { opacity: 0, y: 22 });
   });
 
-  const totalDuration = Math.max(1, nodes.length - 1);
+  labels.forEach((label) => {
+    if (!label) return;
+    gsap.set(label, { opacity: 0.35, y: 8 });
+  });
+
+  /**
+   * Real-time spring + jiggle reveal for a single milestone node.
+   * Fires cleanly the exact moment the axis line touches its dot — never scrubbed half-open.
+   */
+  const buildCardSpringReveal = (index: number) => {
+    const revealTl = gsap.timeline({ paused: true });
+    const dot = dots[index];
+    const stem = stems[index];
+    const card = cards[index];
+    const wm = watermarks[index];
+    const label = labels[index];
+
+    // 1. Dot pops on line contact
+    if (dot) {
+      revealTl.to(
+        dot,
+        {
+          opacity: 1,
+          duration: 0.1,
+          ease: "power2.out",
+        },
+        0
+      );
+      revealTl.to(
+        dot,
+        {
+          scale: 1,
+          duration: 0.42,
+          ease: "elastic.out(1.25, 0.45)",
+        },
+        0
+      );
+    }
+
+    // 2. Vertical stem zips straight up from the dot
+    if (stem) {
+      revealTl.to(
+        stem,
+        {
+          scaleY: 1,
+          duration: 0.13,
+          ease: "power3.out",
+        },
+        0.02
+      );
+    }
+
+    // 3. Card springs & jiggles upward strictly above the stem (bottom edge anchored at y: 0)
+    if (card) {
+      revealTl.to(
+        card,
+        {
+          opacity: 1,
+          duration: 0.11,
+          ease: "power2.out",
+        },
+        0.13
+      );
+      revealTl.to(
+        card,
+        {
+          scaleX: 1,
+          scaleY: 1,
+          duration: 0.78,
+          ease: "elastic.out(1.05, 0.48)",
+        },
+        0.13
+      );
+      revealTl.to(
+        card,
+        {
+          rotation: 0,
+          duration: 0.74,
+          ease: "elastic.out(1.35, 0.38)",
+        },
+        0.13
+      );
+    }
+
+    // 4. Giant light year rises smoothly behind the card
+    if (wm) {
+      revealTl.to(
+        wm,
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.52,
+          ease: "back.out(1.6)",
+        },
+        0.18
+      );
+    }
+
+    // 5. Company & date label under the dot lifts into full ink
+    if (label) {
+      revealTl.to(
+        label,
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.32,
+          ease: "back.out(1.5)",
+        },
+        0.08
+      );
+    }
+
+    return revealTl;
+  };
+
+  const cardReveals = nodes.map((_, i) => buildCardSpringReveal(i));
+  const revealed = nodes.map(() => false);
+
+  // 1. Entrance for Card 0: leading line shoots in from left -> touches Dot 0 -> springs Card 0
+  const entryTl = gsap.timeline({ paused: true });
+
+  if (leadBar) {
+    entryTl.to(leadBar, {
+      scaleX: 1,
+      duration: 0.42,
+      ease: "power2.inOut",
+      onComplete: () => {
+        if (!revealed[0]) {
+          revealed[0] = true;
+          cardReveals[0].timeScale(1).play();
+        }
+      },
+    });
+  }
+
+  ScrollTrigger.create({
+    id: "experience-entry-reveal",
+    trigger: section,
+    start: "top 45%",
+    onEnter: () => {
+      entryTl.timeScale(1).play();
+    },
+    onEnterBack: () => {
+      entryTl.timeScale(1).play();
+    },
+    onLeaveBack: () => {
+      if (revealed[0]) {
+        revealed[0] = false;
+        cardReveals[0].timeScale(1.6).reverse();
+      }
+      entryTl.timeScale(1.5).reverse();
+    },
+  });
+
+  // 2. Pinned Horizontal-Scroll Timeline for Card 0 -> Card 1 -> Card 2 ...
+  const holdDur = 0.28;
+  const glideDur = 0.85;
+  const touchTimes: number[] = [0];
+
+  let cursor = holdDur;
+  for (let i = 1; i < nodes.length; i++) {
+    const touchAt = cursor + glideDur;
+    touchTimes.push(touchAt);
+    cursor = touchAt + holdDur;
+  }
+  const totalDuration = cursor;
 
   const tl = gsap.timeline({
     scrollTrigger: {
@@ -98,136 +291,70 @@ export function createExperienceTimeline(
       trigger: section,
       pin: section,
       start: "top top",
-      end: () => `+=${Math.max(measure().travel * 0.9, window.innerHeight * 1.6)}`,
-      scrub: 0.75,
+      end: () =>
+        `+=${Math.max(measure().totalSpan * 1.05, window.innerHeight * 2.0)}`,
+      scrub: 0.7,
       anticipatePin: 1,
       invalidateOnRefresh: true,
       onRefreshInit: () => {
-        gsap.set(track, { clearProps: "transform" });
+        gsap.set(track, { clearProps: "x" });
+      },
+      onRefresh: () => {
+        measure();
+      },
+      onUpdate: (self) => {
+        const currentTime = self.progress * totalDuration;
+        for (let i = 1; i < nodes.length; i++) {
+          const touchAt = touchTimes[i];
+          if (currentTime >= touchAt - 0.015 && !revealed[i]) {
+            revealed[i] = true;
+            cardReveals[i].timeScale(1).play();
+          } else if (currentTime < touchAt - 0.05 && revealed[i]) {
+            revealed[i] = false;
+            cardReveals[i].timeScale(1.7).reverse();
+          }
+        }
       },
     },
   });
 
-  // 1. Primary left-to-right horizontal track glide (linear ease required for 1:1 scroll feel)
+  // Initial hold on Card 0 (anchors track at xFor(0) across resize)
   tl.fromTo(
     track,
-    { x: () => measure().startX },
-    {
-      x: () => measure().endX,
-      duration: totalDuration,
-      ease: "none",
-    },
+    { x: () => measure().xFor(0) },
+    { x: () => measure().xFor(0), duration: holdDur, ease: "none" },
     0
   );
 
-  // 2. Active horizontal axis progress line connecting dot-to-dot in sync
-  if (progressBar) {
-    tl.fromTo(
-      progressBar,
-      { scaleX: 0 },
+  // Build horizontal glides & exact 1:1 axis line extensions between dots
+  let segCursor = holdDur;
+  for (let i = 1; i < nodes.length; i++) {
+    tl.to(
+      track,
       {
-        scaleX: 1,
-        duration: totalDuration,
+        x: () => measure().xFor(i),
+        duration: glideDur,
         ease: "none",
       },
-      0
+      segCursor
     );
-  }
 
-  // 3. Per-milestone card focus & subtle date-watermark parallax as each card crosses center
-  if (nodes.length > 1) {
-    nodes.forEach((_, index) => {
-      const card = cards[index];
-      const label = labels[index];
-      const wm = watermarks[index];
-      const peak = index; // each milestone peaks at t = index (0, 1, 2, ...)
+    if (progressBar) {
+      tl.to(
+        progressBar,
+        {
+          scaleX: () => measure().progressFor(i),
+          duration: glideDur,
+          ease: "none",
+        },
+        segCursor
+      );
+    }
 
-      // Approach into focus (from previous milestone to current peak)
-      if (index > 0) {
-        const approachStart = Math.max(0, peak - 0.72);
-        const approachDur = peak - approachStart;
-
-        if (card) {
-          tl.to(
-            card,
-            {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              duration: approachDur,
-              ease: "power2.out",
-            },
-            approachStart
-          );
-        }
-        if (label) {
-          tl.to(
-            label,
-            {
-              opacity: 1,
-              duration: approachDur,
-              ease: "power2.out",
-            },
-            approachStart
-          );
-        }
-        if (wm) {
-          tl.to(
-            wm,
-            {
-              x: 0,
-              opacity: 1,
-              duration: approachDur,
-              ease: "none",
-            },
-            approachStart
-          );
-        }
-      }
-
-      // Soften out of focus (from current peak toward next milestone)
-      if (index < nodes.length - 1) {
-        const leaveStart = peak + 0.14;
-        const leaveDur = 0.68;
-
-        if (card) {
-          tl.to(
-            card,
-            {
-              opacity: 0.42,
-              y: 12,
-              scale: 0.96,
-              duration: leaveDur,
-              ease: "power2.in",
-            },
-            leaveStart
-          );
-        }
-        if (label) {
-          tl.to(
-            label,
-            {
-              opacity: 0.45,
-              duration: leaveDur,
-              ease: "power2.in",
-            },
-            leaveStart
-          );
-        }
-        if (wm) {
-          tl.to(
-            wm,
-            {
-              x: -44,
-              opacity: 0.35,
-              duration: leaveDur,
-              ease: "none",
-            },
-            leaveStart
-          );
-        }
-      }
-    });
+    // Hold at Dot i after touch so user enjoys the spring-jiggle reveal & reads the card
+    const touchAt = segCursor + glideDur;
+    tl.to({}, { duration: holdDur }, touchAt);
+    segCursor = touchAt + holdDur;
   }
 
   return tl;
@@ -235,7 +362,7 @@ export function createExperienceTimeline(
 
 /**
  * Fallback layout for users who prefer reduced motion:
- * keeps all cards crisp and allows native horizontal scrolling without pinning.
+ * keeps all cards, stems, dots, and axis progress fully visible with native horizontal scroll.
  */
 export function applyExperienceReducedMotion(scopeEl: HTMLElement): void {
   const viewport = scopeEl.querySelector<HTMLElement>(
@@ -246,8 +373,13 @@ export function applyExperienceReducedMotion(scopeEl: HTMLElement): void {
   }
   gsap.set(
     scopeEl.querySelectorAll(
-      "[data-timeline-card], [data-timeline-label], [data-timeline-watermark]"
+      "[data-timeline-card], [data-timeline-label], [data-timeline-watermark], [data-timeline-dot]"
     ),
-    { opacity: 1, y: 0, x: 0, scale: 1 }
+    { opacity: 1, y: 0, x: 0, scale: 1, scaleX: 1, scaleY: 1, rotation: 0 }
+  );
+  gsap.set(scopeEl.querySelectorAll("[data-timeline-stem]"), { scaleY: 1 });
+  gsap.set(
+    scopeEl.querySelectorAll("[data-timeline-lead], [data-timeline-progress]"),
+    { scaleX: 1 }
   );
 }
