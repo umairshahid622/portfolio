@@ -6,6 +6,11 @@ import Skills from "./components/Skills";
 import Experience from "./components/Experience";
 import Contact from "./components/Contact";
 import Navbar, { type NavbarHandle } from "./components/Navbar";
+import SectionTimeline from "./components/SectionTimeline";
+import {
+  applyExperienceReducedMotion,
+  createExperienceTimeline,
+} from "./timelines/experienceTimeline";
 import type { AccentColor } from "./components/LetterRevealHeading";
 
 const HERO_ACCENT: AccentColor = "pink";
@@ -30,7 +35,12 @@ export default function App() {
         <About />
         <Projects />
         <Skills />
-        <Experience />
+        <SectionTimeline
+          timeline={createExperienceTimeline}
+          onReducedMotion={applyExperienceReducedMotion}
+        >
+          <Experience />
+        </SectionTimeline>
         <Contact />
       </main>
     </div>

@@ -1,17 +1,207 @@
+export interface ExperienceItem {
+  id: string;
+  watermarkDate: string;
+  badge: string;
+  shortDate: string;
+  role: string;
+  company: string;
+  location: string;
+  fullDate: string;
+  highlights: readonly string[];
+  stack: string;
+}
+
+const WORK_EXPERIENCE: readonly ExperienceItem[] = [
+  {
+    id: "dpl-axian",
+    watermarkDate: "2025",
+    badge: "Fixed-Term Contract",
+    shortDate: "Oct 2025 – Mar 2026",
+    role: "Junior Flutter Developer",
+    company: "DPL (Outsourced to Axian Group)",
+    location: "Islamabad, Pakistan",
+    fullDate: "Oct 2025 – Mar 2026",
+    highlights: [
+      "Shipped cross-platform fintech features in Flutter and GetX across Mixx Senegal and Mixx Tanzania with EN/FR localization and 3 CI/CD build flavors (dev, preprod, prod).",
+      "Delivered Bank-to-Wallet / Wallet-to-Bank transfer APIs, a Salary Advance module (eligibility checks, tenure selection, instant disbursement), and an embedded Mini Apps webview framework.",
+      "Offloaded JSON parsing and cryptography to background Dart isolates, cutting main-thread latency by 25% and keeping the UI at 60fps.",
+      "Used Codacy static analysis to refactor monolithic screens, cutting code duplication by 20% and improving UI rendering by 25%, and wrote unit & widget test suites for core payment flows.",
+    ],
+    stack: "Flutter · Dart Isolates · GetX · CI/CD · Codacy",
+  },
+  {
+    id: "bx-technologies",
+    watermarkDate: "2024",
+    badge: "Intern · During University",
+    shortDate: "Apr – Oct 2024",
+    role: "Front-End Developer Intern",
+    company: "BX Technologies",
+    location: "Islamabad, Pakistan",
+    fullDate: "Apr 2024 – Oct 2024",
+    highlights: [
+      "Developed responsive, accessible React.js web apps from Figma designs with modular UI components.",
+      "Added Framer Motion micro-interactions and route transitions without blocking the main thread.",
+      "Reduced initial bundle size and load times with route-based code splitting, image optimization, and component lazy loading.",
+    ],
+    stack: "React.js · Framer Motion · Figma · Code Splitting",
+  },
+  {
+    id: "cyber-recon",
+    watermarkDate: "2022",
+    badge: "Intern · During University",
+    shortDate: "Aug – Dec 2022",
+    role: "Front-End Developer Intern",
+    company: "Cyber Reconnaissance & Combat",
+    location: "Islamabad, Pakistan",
+    fullDate: "Aug 2022 – Dec 2022",
+    highlights: [
+      "Built the Orca Sentiment Analytics Dashboard and security monitoring modules in Angular with interactive filters, time-series charts, and sentiment breakdowns.",
+      "Standardized table pagination, status badges, and CSV/data export across shared views using Material UI, PrimeNG, and Bootstrap.",
+      "Added reactive forms and JWT role-based route guards, and split features into lazy-loaded feature modules and shared Angular services.",
+    ],
+    stack: "Angular · PrimeNG · Material UI · Bootstrap · JWT",
+  },
+];
+
+// Decorative ruler tick marks spaced cleanly across the full track
+const AXIS_TICKS = Array.from({ length: 64 }, (_, i) => i);
+
 export default function Experience() {
   return (
     <section
       id="experience"
+      data-experience-section
       aria-labelledby="experience-heading"
-      className="h-screen w-full bg-transparent text-foreground"
+      className="relative h-screen w-full bg-transparent text-foreground flex flex-col overflow-hidden"
     >
-      <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 pt-24 sm:pt-28">
+      {/* Top-Left Section Heading */}
+      <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 pt-22 sm:pt-24 shrink-0">
         <h2
           id="experience-heading"
           className="font-display font-normal text-4xl sm:text-5xl md:text-6xl tracking-[0.02em] leading-none text-foreground"
         >
           Work Experience
         </h2>
+      </div>
+
+      {/* Horizontal Timeline Stage (1 card visible in viewport at a time) */}
+      <div
+        data-experience-viewport
+        className="relative flex-1 w-full overflow-hidden flex items-center"
+      >
+        <div
+          data-experience-track
+          className="relative flex items-end will-change-transform px-[50vw] gap-[55vw] pb-24 pt-12"
+        >
+          {/* Full-Span Horizontal Axis Hairline + Subtle Ruler Ticks */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 right-0 bottom-24 h-px bg-timeline-line"
+          >
+            {/* Active Scrubbed Progress Hairline (positioned between first & last dot by GSAP) */}
+            <div
+              data-timeline-progress
+              className="absolute top-1/2 -translate-y-1/2 h-[1.5px] bg-foreground will-change-transform"
+            />
+
+            {/* Evenly Spaced Vertical Ruler Ticks */}
+            <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex items-center justify-between px-12">
+              {AXIS_TICKS.map((tick) => (
+                <span
+                  key={tick}
+                  className="block w-px h-2.5 bg-timeline-tick/80"
+                />
+              ))}
+            </div>
+          </div>
+
+          {/* Experience Milestone Nodes */}
+          {WORK_EXPERIENCE.map((item) => (
+            <article
+              key={item.id}
+              data-timeline-node
+              className="relative shrink-0 w-[min(90vw,760px)] flex flex-col items-center font-rubik"
+            >
+              {/* Giant Ultra-Light Date Watermark Behind the Card */}
+              <span
+                aria-hidden="true"
+                data-timeline-watermark
+                className="experience-watermark pointer-events-none select-none absolute -top-20 sm:-top-24 left-1/2 -translate-x-1/2 font-rubik font-extrabold text-[clamp(6rem,11vw,9.75rem)] leading-none tracking-[-0.04em] whitespace-nowrap z-0 will-change-transform"
+              >
+                {item.watermarkDate}
+              </span>
+
+              {/* Floating Editorial Card */}
+              <div
+                data-timeline-card
+                className="experience-card relative z-10 w-full rounded-2xl bg-card border border-card-border p-5 sm:px-7 sm:py-5 will-change-transform"
+              >
+                {/* Header Row: Pill Tag + Date */}
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <span className="inline-flex items-center rounded-md bg-card-pill px-2.5 py-1 text-[11px] font-semibold tracking-tight text-foreground">
+                    {item.badge}
+                  </span>
+                  <span className="text-[11.5px] font-medium text-muted">
+                    {item.shortDate} · {item.location}
+                  </span>
+                </div>
+
+                {/* Role Title */}
+                <h3 className="text-[17px] sm:text-[19px] font-bold tracking-[-0.02em] leading-snug text-foreground mb-2.5">
+                  {item.role}
+                </h3>
+
+                {/* Full Resume Highlights */}
+                <ul className="space-y-1.5 mb-3.5 text-[12.5px] sm:text-[13px] leading-[1.5] text-foreground/75">
+                  {item.highlights.map((point, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="mt-[0.48em] inline-block w-1 h-1 rounded-full bg-foreground/45 shrink-0"
+                      />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                {/* Footer Stack Line */}
+                <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-muted pt-2.5 border-t border-card-border/70">
+                  <span
+                    aria-hidden="true"
+                    className="inline-block w-1.5 h-1.5 rounded-full bg-muted/60 shrink-0"
+                  />
+                  <span>{item.stack}</span>
+                </div>
+              </div>
+
+              {/* Vertical Connector Stem Down to Axis */}
+              <span
+                aria-hidden="true"
+                className="relative z-10 block w-px h-6 bg-timeline-line"
+              />
+
+              {/* Axis Dot Sitting Centered on the Horizontal Hairline */}
+              <span
+                aria-hidden="true"
+                data-timeline-dot
+                className="experience-dot-ring relative z-20 block w-2.5 h-2.5 -mb-[5px] rounded-full bg-foreground"
+              />
+
+              {/* Milestone Label Directly Below the Axis Dot */}
+              <div
+                data-timeline-label
+                className="absolute top-full left-1/2 -translate-x-1/2 mt-4 text-center whitespace-nowrap"
+              >
+                <p className="text-base sm:text-lg font-bold tracking-[-0.02em] text-foreground leading-tight">
+                  {item.company}
+                </p>
+                <p className="text-xs sm:text-[13px] font-medium text-muted mt-0.5">
+                  {item.fullDate}
+                </p>
+              </div>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );

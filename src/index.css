@@ -51,6 +51,13 @@
   --color-foreground: #17140e;
   --color-muted: #999286;
 
+  /* Surfaces & Timeline */
+  --color-card: #ffffff;
+  --color-card-pill: #f3efe8;
+  --color-card-border: #e5dfd5;
+  --color-timeline-line: #cfc7ba;
+  --color-timeline-tick: #c4bbb0;
+
   /* 5-Color Resume Spectrum */
   --color-orange: #ff6a00;
   --color-purple: #7b57f0;
@@ -70,6 +77,12 @@
   --color-bg-dot: var(--color-bg-dot);
   --color-foreground: var(--color-foreground);
   --color-muted: var(--color-muted);
+
+  --color-card: var(--color-card);
+  --color-card-pill: var(--color-card-pill);
+  --color-card-border: var(--color-card-border);
+  --color-timeline-line: var(--color-timeline-line);
+  --color-timeline-tick: var(--color-timeline-tick);
 
   --color-orange: var(--color-orange);
   --color-purple: var(--color-purple);
@@ -132,6 +145,23 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
   opacity: 0.032;
   mix-blend-mode: multiply;
+}
+
+/* ==========================================================================
+ * Experience Timeline Card & Axis Tokens
+ * ========================================================================== */
+.experience-card {
+  box-shadow:
+    0 16px 36px -16px color-mix(in srgb, var(--color-foreground) 14%, transparent),
+    0 2px 6px color-mix(in srgb, var(--color-foreground) 5%, transparent);
+}
+
+.experience-dot-ring {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--color-foreground) 10%, transparent);
+}
+
+.experience-watermark {
+  color: color-mix(in srgb, var(--color-foreground) 6.5%, transparent);
 }
 
 /* ==========================================================================
