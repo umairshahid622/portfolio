@@ -1,6 +1,13 @@
-import { useState, type RefObject } from "react";
+import {
+  forwardRef,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import gsap from "gsap";
 import TextSpiralWrap from "./TextSpiralWrap";
 import AppButton from "./AppButton";
+import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
 
 interface NavLinkItem {
   label: string;
@@ -16,20 +23,35 @@ const NAV_LINKS: readonly NavLinkItem[] = [
   { label: "Contact", href: "#contact", strokeColor: "var(--color-pink)" },
 ];
 
+export interface NavbarHandle {
+  getBrandElement: () => HTMLAnchorElement | null;
+  createRevealTimeline: () => gsap.core.Timeline;
+  revealImmediate: () => void;
+}
+
 export interface NavbarProps {
-  brandRef: RefObject<HTMLAnchorElement | null>;
+  brandAccentColor?: AccentColor;
   activeHref?: string | null;
   onSelectLink?: (href: string | null) => void;
 }
 
-export default function Navbar({
-  brandRef,
-  activeHref: controlledActiveHref,
-  onSelectLink,
-}: NavbarProps) {
-  const [internalActiveHref, setInternalActiveHref] = useState<string | null>(null);
+const Navbar = forwardRef<NavbarHandle, NavbarProps>(function Navbar(
+  {
+    brandAccentColor = "pink",
+    activeHref: controlledActiveHref,
+    onSelectLink,
+  },
+  ref
+) {
+  const headerRef = useRef<HTMLElement>(null);
+  const brandRef = useRef<HTMLAnchorElement>(null);
+  const [internalActiveHref, setInternalActiveHref] = useState<string | null>(
+    null
+  );
   const activeHref =
-    controlledActiveHref !== undefined ? controlledActiveHref : internalActiveHref;
+    controlledActiveHref !== undefined
+      ? controlledActiveHref
+      : internalActiveHref;
 
   const handleSelect = (href: string | null) => {
     if (controlledActiveHref === undefined) {
@@ -38,8 +60,47 @@ export default function Navbar({
     onSelectLink?.(href);
   };
 
+  useImperativeHandle(ref, () => ({
+    getBrandElement: () => brandRef.current,
+    createRevealTimeline: () => {
+      const tl = gsap.timeline();
+      const header = headerRef.current;
+      if (!header) return tl;
+
+      const items = header.querySelectorAll(".nav-reveal-item");
+      tl.fromTo(
+        items,
+        { y: -14, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.55,
+          stagger: 0.06,
+          ease: "expo.out",
+          clearProps: "transform",
+        }
+      );
+
+      return tl;
+    },
+    revealImmediate: () => {
+      const header = headerRef.current;
+      if (!header) return;
+      if (brandRef.current) {
+        gsap.set(brandRef.current, { opacity: 1 });
+      }
+      gsap.set(header.querySelectorAll(".nav-reveal-item"), {
+        opacity: 1,
+        y: 0,
+      });
+    },
+  }));
+
   return (
-    <header className="site-navbar fixed top-0 left-0 right-0 z-40 w-full bg-transparent">
+    <header
+      ref={headerRef}
+      className="site-navbar fixed top-0 left-0 right-0 z-40 w-full bg-transparent"
+    >
       <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 h-20 flex items-center justify-between gap-6">
         {/* Left Brand Target Slot — where the hero "Portfolio." lands */}
         <a
@@ -58,10 +119,11 @@ export default function Navbar({
             {Array.from("Portfolio.").map((char, i) => (
               <span
                 key={i}
-                className={
+                className="inline-block"
+                style={
                   char === "."
-                    ? "inline-block text-pink"
-                    : "inline-block"
+                    ? { color: ACCENT_VAR[brandAccentColor] }
+                    : undefined
                 }
               >
                 {char}
@@ -113,4 +175,6 @@ export default function Navbar({
       </div>
     </header>
   );
-}
+});
+
+export default Navbar;

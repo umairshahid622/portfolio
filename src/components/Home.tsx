@@ -1,18 +1,23 @@
-import { useRef } from "react";
+import { useRef, type RefObject } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import LetterRevealHeading, {
+  type AccentColor,
   type LetterRevealHeadingHandle,
 } from "./LetterRevealHeading";
-import Navbar from "./Navbar";
+import type { NavbarHandle } from "./Navbar";
 
 gsap.registerPlugin(useGSAP);
 
-export default function Home() {
-  const containerRef = useRef<HTMLDivElement>(null);
+export interface HomeProps {
+  navbarRef: RefObject<NavbarHandle | null>;
+  accentColor?: AccentColor;
+}
+
+export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
+  const sectionRef = useRef<HTMLElement>(null);
   const stageHeadingWrapRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<LetterRevealHeadingHandle>(null);
-  const navBrandRef = useRef<HTMLAnchorElement>(null);
 
   useGSAP(
     () => {
@@ -21,8 +26,9 @@ export default function Home() {
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const headingHandle = headingRef.current;
         const stageWrap = stageHeadingWrapRef.current;
-        const navBrand = navBrandRef.current;
-        if (!headingHandle || !stageWrap || !navBrand) return;
+        const navbarHandle = navbarRef.current;
+        const navBrand = navbarHandle?.getBrandElement();
+        if (!headingHandle || !stageWrap || !navbarHandle || !navBrand) return;
 
         const headingEl = headingHandle.getElement();
         if (!headingEl) return;
@@ -52,18 +58,14 @@ export default function Home() {
               ? toFontSize / fromFontSize
               : toRect.width / fromRect.width;
 
-          // Center of stageWrap is the transform-origin (50% 50%)
           const wrapCenterX = wrapRect.left + wrapRect.width / 2;
           const wrapCenterY = wrapRect.top + wrapRect.height / 2;
 
-          // Offset of the inner text center relative to stageWrap center before scaling
           const textOffsetX =
             fromRect.left + fromRect.width / 2 - wrapCenterX;
           const textOffsetY =
             fromRect.top + fromRect.height / 2 - wrapCenterY;
 
-          // After scaling around wrapCenter, inner text center moves to:
-          // wrapCenter + (x, y) + scale * (textOffsetX, textOffsetY)
           const toCenterX = toRect.left + toRect.width / 2;
           const toCenterY = toRect.top + toRect.height / 2;
 
@@ -74,10 +76,10 @@ export default function Home() {
           };
         };
 
-        // Synced Master Timeline in Home:
-        // 1. Nested LetterRevealHeading timeline (letter reveal + pink select + left un-reveal)
-        // 2. Smooth glide of "Portfolio." directly to the left Navbar brand slot
-        // 3. Flicker-free handoff + staggered Navbar reveal
+        // Synced Master Timeline:
+        // 1. Nested LetterRevealHeading timeline (letter reveal + select sweep + left un-reveal)
+        // 2. Smooth glide of "Portfolio." directly to the Navbar brand slot in App.tsx
+        // 3. Flicker-free handoff + nested Navbar reveal timeline
         const master = gsap.timeline();
 
         master.add(headingHandle.createTimeline(), 0);
@@ -95,7 +97,6 @@ export default function Home() {
           "+=0.05"
         );
 
-        // Reveal crisp Navbar brand underneath first, then seamlessly hide the scaled stage layer
         master.set(navBrand, { opacity: 1 });
         master.to(stageWrap, {
           opacity: 0,
@@ -106,20 +107,7 @@ export default function Home() {
           },
         });
 
-        // Reveal Navbar links right as "Portfolio." docks on the left
-        master.fromTo(
-          ".nav-reveal-item",
-          { y: -14, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.55,
-            stagger: 0.06,
-            ease: "expo.out",
-            clearProps: "transform",
-          },
-          "-=0.18"
-        );
+        master.add(navbarHandle.createRevealTimeline(), "-=0.18");
       });
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
@@ -129,36 +117,32 @@ export default function Home() {
             pointerEvents: "none",
           });
         }
-        gsap.set(".nav-brand", { opacity: 1 });
-        gsap.set(".nav-reveal-item", { opacity: 1, y: 0 });
+        navbarRef.current?.revealImmediate();
       });
 
       return () => mm.revert();
     },
-    { scope: containerRef }
+    { scope: sectionRef }
   );
 
   return (
-    <div ref={containerRef} className="relative min-h-screen w-full">
-      <Navbar brandRef={navBrandRef} />
-
-      <section
-        id="home"
-        className="min-h-screen w-full bg-transparent text-foreground flex items-center justify-center px-6 overflow-x-clip select-none"
+    <section
+      ref={sectionRef}
+      id="home"
+      className="h-screen w-full bg-transparent text-foreground flex items-center justify-center px-6 overflow-x-clip select-none"
+    >
+      <div
+        ref={stageHeadingWrapRef}
+        className="relative z-50 will-change-transform flex items-center justify-center"
       >
-        <div
-          ref={stageHeadingWrapRef}
-          className="relative z-50 will-change-transform flex items-center justify-center"
-        >
-          <LetterRevealHeading
-            ref={headingRef}
-            text="Portfolio."
-            accentColor="pink"
-            autoPlay={false}
-            className="font-display font-normal text-[clamp(3.75rem,13vw,13rem)] tracking-[0.02em] leading-none"
-          />
-        </div>
-      </section>
-    </div>
+        <LetterRevealHeading
+          ref={headingRef}
+          text="Portfolio."
+          accentColor={accentColor}
+          autoPlay={false}
+          className="font-display font-normal text-[clamp(3.75rem,13vw,13rem)] tracking-[0.02em] leading-none"
+        />
+      </div>
+    </section>
   );
 }

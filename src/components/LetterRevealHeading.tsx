@@ -11,7 +11,7 @@ gsap.registerPlugin(useGSAP);
 
 export type AccentColor = "orange" | "purple" | "green" | "blue" | "pink";
 
-const ACCENT_VAR: Record<AccentColor, string> = {
+export const ACCENT_VAR: Record<AccentColor, string> = {
   orange: "var(--color-orange)",
   purple: "var(--color-purple)",
   green: "var(--color-green)",

@@ -1,6 +1,18 @@
+import { useRef } from "react";
 import Home from "./components/Home";
+import About from "./components/About";
+import Projects from "./components/Projects";
+import Skills from "./components/Skills";
+import Experience from "./components/Experience";
+import Contact from "./components/Contact";
+import Navbar, { type NavbarHandle } from "./components/Navbar";
+import type { AccentColor } from "./components/LetterRevealHeading";
+
+const HERO_ACCENT: AccentColor = "pink";
 
 export default function App() {
+  const navbarRef = useRef<NavbarHandle>(null);
+
   return (
     <div className="relative min-h-screen w-full text-foreground">
       {/* Fixed Studio Archival Paper Backdrop (Dot Grid + Warm Vignette + Subtle Grain) */}
@@ -11,8 +23,15 @@ export default function App() {
         <div className="studio-paper-grain absolute inset-0" />
       </div>
 
-      <main className="relative z-10 min-h-screen w-full">
-        <Home />
+      <Navbar ref={navbarRef} brandAccentColor={HERO_ACCENT} />
+
+      <main className="relative z-10 w-full">
+        <Home navbarRef={navbarRef} accentColor={HERO_ACCENT} />
+        <About />
+        <Projects />
+        <Skills />
+        <Experience />
+        <Contact />
       </main>
     </div>
   );
