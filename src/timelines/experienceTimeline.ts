@@ -153,9 +153,13 @@ export function createExperienceTimeline(
     if (!wm) return;
     gsap.set(wm, {
       opacity: 0,
-      x: i === 0 ? 0 : -120,
+      x: i === 0 ? 0 : -140,
       y: 22,
     });
+  });
+
+  pointerBgLayers.forEach((bg) => {
+    gsap.set(bg, { opacity: 1 });
   });
 
   labels.forEach((label) => {
@@ -406,20 +410,42 @@ export function createExperienceTimeline(
       );
     }
 
-    // Outgoing milestone parallax: far bg year lags behind (+145px), foreground card leads ahead (-58px)
+    // Outgoing milestone parallax (applies to every card except the last one):
+    // Background year drifts rightward to the exact midpoint between current & next card
+    // (stepDistance * 0.5) and fades away cleanly there.
     const prevWm = watermarks[prevIdx];
+    const prevBgFade = pointerBgLayers[prevIdx];
     const prevCard = cards[prevIdx];
     if (prevWm) {
       tl.to(
         prevWm,
-        { x: 145, duration: glideDur, ease: "none" },
+        {
+          x: () => {
+            const m = measure();
+            return Math.abs(m.xFor(i) - m.xFor(prevIdx)) * 0.5;
+          },
+          duration: glideDur,
+          ease: "none",
+        },
         segCursor
+      );
+    }
+    if (prevBgFade) {
+      tl.fromTo(
+        prevBgFade,
+        { opacity: 1 },
+        {
+          opacity: 0,
+          duration: glideDur * 0.45,
+          ease: "power2.in",
+        },
+        segCursor + glideDur * 0.35
       );
     }
     if (prevCard) {
       tl.to(
         prevCard,
-        { x: -58, duration: glideDur, ease: "none" },
+        { x: -56, duration: glideDur, ease: "none" },
         segCursor
       );
     }
@@ -430,7 +456,7 @@ export function createExperienceTimeline(
     if (nextWm) {
       tl.fromTo(
         nextWm,
-        { x: -120 },
+        { x: -140 },
         { x: 0, duration: glideDur, ease: "none" },
         segCursor
       );
