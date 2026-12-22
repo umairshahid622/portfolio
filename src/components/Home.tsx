@@ -231,6 +231,7 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
     <section
       ref={sectionRef}
       id="home"
+      data-home-section
       className="relative h-screen w-full bg-transparent text-foreground flex items-center justify-center px-6 overflow-x-clip"
     >
       {/* Intro "Portfolio." Stage Overlay (glides directly into Navbar brand slot) */}
@@ -249,7 +250,7 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
         </div>
       </div>
 
-      {/* Main Hero Identity & Actions */}
+      {/* Main Hero Identity & Actions (outer data-home-exit-* wrappers owned by homeTimeline.ts) */}
       <div
         ref={heroContentRef}
         className="relative z-10 w-full max-w-5xl mx-auto flex flex-col items-center text-center"
@@ -267,34 +268,46 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
               {Array.from(word).map((char, idx) => (
                 <span
                   key={`${word}-${idx}`}
-                  className="hero-name-letter inline-block will-change-transform"
+                  data-home-exit-letter
+                  className="inline-block will-change-transform"
                 >
-                  {char}
+                  <span className="hero-name-letter inline-block will-change-transform">
+                    {char}
+                  </span>
                 </span>
               ))}
             </span>
           ))}
         </h1>
 
-        <p className="hero-designation font-body mt-4 sm:mt-5 text-base sm:text-xl md:text-2xl font-semibold tracking-[-0.01em] text-foreground/75 will-change-transform">
-          Full-Stack &amp; Mobile Engineer
-        </p>
+        <div
+          data-home-exit-designation
+          className="mt-4 sm:mt-5 will-change-transform"
+        >
+          <p className="hero-designation font-body text-base sm:text-xl md:text-2xl font-semibold tracking-[-0.01em] text-foreground/75 will-change-transform">
+            Full-Stack &amp; Mobile Engineer
+          </p>
+        </div>
 
         <div className="mt-8 sm:mt-10 flex flex-wrap items-center justify-center gap-4 font-rubik">
-          <div className="hero-action will-change-transform">
-            <AppButton href="#contact" variant="primary" size="lg">
-              Contact Me
-            </AppButton>
+          <div data-home-exit-action className="will-change-transform">
+            <div className="hero-action will-change-transform">
+              <AppButton href="#contact" variant="primary" size="lg">
+                Contact Me
+              </AppButton>
+            </div>
           </div>
-          <div className="hero-action will-change-transform">
-            <AppButton
-              href="/Resume.pdf"
-              download="Umair_Shahid_Resume.pdf"
-              variant="outline"
-              size="lg"
-            >
-              Download Resume
-            </AppButton>
+          <div data-home-exit-action className="will-change-transform">
+            <div className="hero-action will-change-transform">
+              <AppButton
+                href="/Resume.pdf"
+                download="Umair_Shahid_Resume.pdf"
+                variant="outline"
+                size="lg"
+              >
+                Download Resume
+              </AppButton>
+            </div>
           </div>
         </div>
       </div>

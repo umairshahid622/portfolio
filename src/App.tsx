@@ -8,6 +8,14 @@ import Contact from "./components/Contact";
 import Navbar, { type NavbarHandle } from "./components/Navbar";
 import SectionTimeline from "./components/SectionTimeline";
 import {
+  applyHomeReducedMotion,
+  createHomeTimeline,
+} from "./timelines/homeTimeline";
+import {
+  applyAboutReducedMotion,
+  createAboutTimeline,
+} from "./timelines/aboutTimeline";
+import {
   applyExperienceReducedMotion,
   createExperienceTimeline,
 } from "./timelines/experienceTimeline";
@@ -31,8 +39,18 @@ export default function App() {
       <Navbar ref={navbarRef} brandAccentColor={HERO_ACCENT} />
 
       <main className="relative z-10 w-full">
-        <Home navbarRef={navbarRef} accentColor={HERO_ACCENT} />
-        <About />
+        <SectionTimeline
+          timeline={createHomeTimeline}
+          onReducedMotion={applyHomeReducedMotion}
+        >
+          <Home navbarRef={navbarRef} accentColor={HERO_ACCENT} />
+        </SectionTimeline>
+        <SectionTimeline
+          timeline={createAboutTimeline}
+          onReducedMotion={applyAboutReducedMotion}
+        >
+          <About />
+        </SectionTimeline>
         <Projects />
         <Skills />
         <SectionTimeline
