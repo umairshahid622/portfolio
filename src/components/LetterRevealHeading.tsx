@@ -1,4 +1,9 @@
-import { useRef, type CSSProperties } from "react";
+import {
+  forwardRef,
+  useImperativeHandle,
+  useRef,
+  type CSSProperties,
+} from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 
@@ -14,103 +19,135 @@ const ACCENT_VAR: Record<AccentColor, string> = {
   pink: "var(--color-pink)",
 };
 
+export interface LetterRevealHeadingHandle {
+  createTimeline: () => gsap.core.Timeline;
+  getElement: () => HTMLHeadingElement | null;
+}
+
 export interface LetterRevealHeadingProps {
   text: string;
   as?: "h1" | "h2" | "h3" | "p" | "span";
   accentColor?: AccentColor;
   showSelectEffect?: boolean;
+  autoPlay?: boolean;
   className?: string;
   delay?: number;
   stagger?: number;
   duration?: number;
 }
 
-export default function LetterRevealHeading({
-  text,
-  as: Tag = "h1",
-  accentColor = "pink",
-  showSelectEffect = true,
-  className = "",
-  delay = 0.15,
-  stagger = 0.055,
-  duration = 0.85,
-}: LetterRevealHeadingProps) {
+const LetterRevealHeading = forwardRef<
+  LetterRevealHeadingHandle,
+  LetterRevealHeadingProps
+>(function LetterRevealHeading(
+  {
+    text,
+    as: Tag = "h1",
+    accentColor = "pink",
+    showSelectEffect = true,
+    autoPlay = true,
+    className = "",
+    delay = 0.15,
+    stagger = 0.055,
+    duration = 0.85,
+  },
+  ref
+) {
   const containerRef = useRef<HTMLHeadingElement>(null);
   const chars = Array.from(text);
 
+  const buildRevealTimeline = (withDelay = true) => {
+    const el = containerRef.current;
+    const tl = gsap.timeline({ delay: withDelay ? delay : 0 });
+    if (!el) return tl;
+
+    const letterChars = el.querySelectorAll(".letter-char");
+    const selectionFill = el.querySelector(".selection-fill");
+    const selectionCaret = el.querySelector(".selection-caret");
+
+    // 1. Letter-by-letter masked reveal
+    tl.from(letterChars, {
+      yPercent: 115,
+      opacity: 0,
+      rotateZ: 3,
+      duration,
+      stagger,
+      ease: "expo.out",
+      clearProps: "transform",
+    });
+
+    // 2. Editor-style selection sweep (left -> right), brief hold, then un-reveal from the left side
+    if (showSelectEffect && selectionFill && selectionCaret) {
+      tl.fromTo(
+        selectionCaret,
+        { scaleY: 0, opacity: 0, left: "0%" },
+        {
+          scaleY: 1,
+          opacity: 1,
+          duration: 0.16,
+          ease: "power2.out",
+        },
+        "+=0.06"
+      );
+
+      tl.fromTo(
+        selectionFill,
+        { scaleX: 0, opacity: 1, transformOrigin: "left center" },
+        {
+          scaleX: 1,
+          duration: 0.72,
+          ease: "power3.inOut",
+        },
+        "<+=0.04"
+      );
+
+      tl.to(
+        selectionCaret,
+        {
+          left: "100%",
+          duration: 0.72,
+          ease: "power3.inOut",
+        },
+        "<"
+      );
+
+      // Hold full selection briefly, then wipe away from the left side
+      tl.set(selectionFill, { transformOrigin: "right center" }, "+=0.32");
+
+      tl.to(selectionFill, {
+        scaleX: 0,
+        duration: 0.62,
+        ease: "power3.inOut",
+      });
+
+      tl.to(
+        selectionCaret,
+        {
+          scaleY: 0,
+          opacity: 0,
+          duration: 0.16,
+          ease: "power2.in",
+        },
+        "-=0.1"
+      );
+    }
+
+    return tl;
+  };
+
+  useImperativeHandle(ref, () => ({
+    createTimeline: () => buildRevealTimeline(true),
+    getElement: () => containerRef.current,
+  }));
+
   useGSAP(
     () => {
+      if (!autoPlay) return;
+
       const mm = gsap.matchMedia();
 
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const tl = gsap.timeline({ delay });
-
-        // 1. Letter-by-letter masked reveal
-        tl.from(".letter-char", {
-          yPercent: 115,
-          opacity: 0,
-          rotateZ: 3,
-          duration,
-          stagger,
-          ease: "expo.out",
-          clearProps: "transform",
-        });
-
-        // 2. Editor-style selection sweep (left -> right), brief hold, then un-reveal from the left side
-        if (showSelectEffect) {
-          tl.fromTo(
-            ".selection-caret",
-            { scaleY: 0, opacity: 0, left: "0%" },
-            {
-              scaleY: 1,
-              opacity: 1,
-              duration: 0.16,
-              ease: "power2.out",
-            },
-            "+=0.06"
-          );
-
-          tl.fromTo(
-            ".selection-fill",
-            { scaleX: 0, opacity: 1, transformOrigin: "left center" },
-            {
-              scaleX: 1,
-              duration: 0.72,
-              ease: "power3.inOut",
-            },
-            "<+=0.04"
-          );
-
-          tl.to(
-            ".selection-caret",
-            {
-              left: "100%",
-              duration: 0.72,
-              ease: "power3.inOut",
-            },
-            "<"
-          );
-
-          // Hold the full selection briefly, then wipe out from the left edge toward the right caret
-          tl.set(".selection-fill", { transformOrigin: "right center" }, "+=0.35");
-
-          tl.to(".selection-fill", {
-            scaleX: 0,
-            duration: 0.65,
-            ease: "power3.inOut",
-          });
-
-          tl.to(
-            ".selection-caret",
-            {
-              scaleY: 0,
-              opacity: 0,
-              duration: 0.18,
-              ease: "power2.in",
-            },
-            "-=0.1"
-          );
-        }
+        buildRevealTimeline(true);
       });
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
@@ -124,7 +161,15 @@ export default function LetterRevealHeading({
     },
     {
       scope: containerRef,
-      dependencies: [text, accentColor, showSelectEffect, delay, stagger, duration],
+      dependencies: [
+        autoPlay,
+        text,
+        accentColor,
+        showSelectEffect,
+        delay,
+        stagger,
+        duration,
+      ],
       revertOnUpdate: true,
     }
   );
@@ -146,13 +191,17 @@ export default function LetterRevealHeading({
           aria-hidden="true"
           className="selection-fill absolute inset-x-0 top-0 bottom-[0.18em] rounded-[4px] origin-left opacity-0 pointer-events-none z-0"
           style={{
-            backgroundColor: "color-mix(in srgb, var(--reveal-accent) 18%, transparent)",
+            backgroundColor:
+              "color-mix(in srgb, var(--reveal-accent) 18%, transparent)",
           }}
         />
       )}
 
       {/* Split Letters (trailing dot highlighted in accent color) */}
-      <span aria-hidden="true" className="relative z-10 inline-flex items-baseline">
+      <span
+        aria-hidden="true"
+        className="relative z-10 inline-flex items-baseline"
+      >
         {chars.map((char, index) => {
           const isTrailingDot = index === chars.length - 1 && char === ".";
           return (
@@ -162,7 +211,9 @@ export default function LetterRevealHeading({
             >
               <span
                 className="letter-char inline-block will-change-transform"
-                style={isTrailingDot ? { color: "var(--reveal-accent)" } : undefined}
+                style={
+                  isTrailingDot ? { color: "var(--reveal-accent)" } : undefined
+                }
               >
                 {char === " " ? "\u00A0" : char}
               </span>
@@ -183,4 +234,6 @@ export default function LetterRevealHeading({
       )}
     </Tag>
   );
-}
+});
+
+export default LetterRevealHeading;
