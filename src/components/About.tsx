@@ -20,13 +20,44 @@ const ABOUT_DESCRIPTION_SEGMENTS: readonly DescriptionSegment[] = [
   },
 ];
 
-// Split into word tokens while preserving accent styling per word
+// Split into word tokens while flagging the hero "25%" landing slot
 const DESCRIPTION_WORDS = ABOUT_DESCRIPTION_SEGMENTS.flatMap((seg) =>
   seg.text
     .split(" ")
     .filter((w) => w.length > 0)
-    .map((word) => ({ word, accent: Boolean(seg.accent) }))
+    .map((word) => ({
+      word,
+      accent: Boolean(seg.accent),
+      isMetricTarget: word === "25%",
+    }))
 );
+
+// Precision dial stops arranged radially every 24deg around the wheel (25% at 0deg / 12 o'clock)
+const DIAL_STOPS = [
+  { angle: -96, label: "8%", isHero: false },
+  { angle: -72, label: "14%", isHero: false },
+  { angle: -48, label: "19%", isHero: false },
+  { angle: -24, label: "21%", isHero: false },
+  { angle: 0, label: "25%", isHero: true },
+  { angle: 24, label: "34%", isHero: false },
+  { angle: 48, label: "46%", isHero: false },
+  { angle: 72, label: "62%", isHero: false },
+  { angle: 96, label: "78%", isHero: false },
+  { angle: 120, label: "91%", isHero: false },
+] as const;
+
+// Radial subdivision ticks: 1 major tick under each number + 4 minor ticks between pairs
+const DIAL_TICKS = Array.from({ length: 56 }, (_, idx) => {
+  const angle = -120 + idx * 4.8;
+  const isMajor = idx % 5 === 0;
+  return { angle, isMajor };
+});
+
+const DIAL_CX = 480;
+const DIAL_CY = 485;
+const DIAL_OUTER_R = 452;
+const DIAL_NUM_R = 378;
+const DIAL_TICK_OUTER_R = 324;
 
 export default function About() {
   return (
@@ -50,7 +81,7 @@ export default function About() {
         </span>
       </div>
 
-      {/* Centered "About Me" Stage (glides cleanly to the top-left target on scroll) */}
+      {/* Centered "About" Stage -> glides to top-left & reveals orange "Me" */}
       <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-6 select-none">
         <div
           data-about-title-stage
@@ -87,6 +118,97 @@ export default function About() {
         </div>
       </div>
 
+      {/* Precision Semicircular Scroll Dial (rotates on scroll -> locks on 25%) */}
+      <div
+        aria-hidden="true"
+        data-about-dial-stage
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-15 flex items-end justify-center px-4 select-none will-change-transform"
+      >
+        <svg
+          viewBox="0 0 960 450"
+          className="w-[min(96vw,960px)] h-auto max-h-[70vh] overflow-visible"
+        >
+          {/* Fixed Outer Precision Hairline Arc */}
+          <circle
+            cx={DIAL_CX}
+            cy={DIAL_CY}
+            r={DIAL_OUTER_R}
+            fill="none"
+            stroke="var(--color-timeline-line)"
+            strokeWidth="1.25"
+          />
+
+          {/* Centered Origin Group so rotation pivots strictly around (0, 0) */}
+          <g transform={`translate(${DIAL_CX}, ${DIAL_CY})`}>
+            <g data-about-dial-wheel>
+              {/* Radial Subdivision Tick Marks */}
+              {DIAL_TICKS.map(({ angle, isMajor }) => (
+                <line
+                  key={angle}
+                  x1={0}
+                  y1={-DIAL_TICK_OUTER_R}
+                  x2={0}
+                  y2={-(DIAL_TICK_OUTER_R - (isMajor ? 22 : 12))}
+                  stroke={
+                    isMajor
+                      ? "color-mix(in srgb, var(--color-foreground) 58%, transparent)"
+                      : "color-mix(in srgb, var(--color-timeline-tick) 82%, transparent)"
+                  }
+                  strokeWidth={isMajor ? 1.6 : 1}
+                  strokeLinecap="round"
+                  transform={`rotate(${angle})`}
+                />
+              ))}
+
+              {/* Dial Numbers Around the Arc */}
+              {DIAL_STOPS.map(({ angle, label, isHero }) => (
+                <g key={label} transform={`rotate(${angle})`}>
+                  <text
+                    x={0}
+                    y={-DIAL_NUM_R}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    data-dial-25={isHero ? "true" : undefined}
+                    className="font-body font-bold"
+                    fontSize="52"
+                    letterSpacing="-0.03em"
+                    fill="var(--color-foreground)"
+                  >
+                    {label}
+                  </text>
+                </g>
+              ))}
+            </g>
+          </g>
+
+          {/* Fixed Top Orange Triangle Pointer at 12 o'clock */}
+          <polygon
+            points={`${DIAL_CX - 8},${DIAL_CY - DIAL_OUTER_R + 9} ${DIAL_CX + 8},${DIAL_CY - DIAL_OUTER_R + 9} ${DIAL_CX},${DIAL_CY - DIAL_OUTER_R + 22}`}
+            fill="var(--color-orange)"
+          />
+
+          {/* Fixed Vertical Orange Index Needle Below Tick Ring at 12 o'clock */}
+          <line
+            x1={DIAL_CX}
+            y1={DIAL_CY - (DIAL_TICK_OUTER_R - 30)}
+            x2={DIAL_CX}
+            y2={DIAL_CY - (DIAL_TICK_OUTER_R - 78)}
+            stroke="var(--color-orange)"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+          />
+        </svg>
+      </div>
+
+      {/* Detaching "25%" Flyer (travels from dial 12 o'clock straight into description slot) */}
+      <span
+        aria-hidden="true"
+        data-about-25-flyer
+        className="pointer-events-none absolute top-0 left-0 z-30 font-body text-[clamp(1.35rem,2.6vw,2.25rem)] font-bold leading-none tracking-[-0.015em] text-orange whitespace-nowrap opacity-0 select-none will-change-transform"
+      >
+        25%
+      </span>
+
       {/* Large Editorial About Me Description (centered in the middle of the screen) */}
       <div className="relative z-10 h-full w-full max-w-7xl mx-auto px-6 sm:px-10 pt-20 pb-12 flex items-center justify-center text-center">
         <div
@@ -94,13 +216,15 @@ export default function About() {
           className="w-full mx-auto will-change-transform"
         >
           <p className="font-body text-[clamp(1.35rem,2.6vw,2.25rem)] font-semibold leading-[1.48] tracking-[-0.015em] text-foreground">
-            {DESCRIPTION_WORDS.map(({ word, accent }, idx) => {
+            {DESCRIPTION_WORDS.map(({ word, accent, isMetricTarget }, idx) => {
               const nextWord = DESCRIPTION_WORDS[idx + 1]?.word ?? "";
               const attachNext = /^[,.;:!?]/.test(nextWord);
               return (
                 <span
                   key={`${word}-${idx}`}
-                  data-about-desc-word
+                  {...(isMetricTarget
+                    ? { "data-about-25-target": "" }
+                    : { "data-about-desc-word": "" })}
                   className={`inline-block will-change-[opacity] ${
                     attachNext ? "mr-0" : "mr-[0.28em]"
                   } ${accent ? "text-orange font-bold" : "text-foreground"}`}

@@ -9,9 +9,13 @@ gsap.registerPlugin(ScrollTrigger);
  *
  * Choreography:
  * 1. On entering #about, only the giant "About" springs in dead-center of the viewport.
- * 2. While #about is pinned, scrolling glides "About" toward the top-left header rail
- *    and reveals orange "Me" beside it as it moves left -> then lifts and illuminates
- *    the large centered About Me description.
+ * 2. While #about is pinned, scrolling glides "About" to the top-left header rail
+ *    and reveals orange "Me" beside it.
+ * 3. A precision semicircular dial rises into view and rotates smoothly through
+ *    percentage stops (8% -> 14% -> 19% -> 21% -> 25%), locking onto 25% at 12 o'clock.
+ * 4. The dial fades away while "25%" detaches from 12 o'clock and drifts directly
+ *    into its exact inline position inside the centered About Me description as the
+ *    rest of the description lifts and illuminates word-by-word.
  */
 export function createAboutTimeline(
   scopeEl: HTMLElement
@@ -32,6 +36,19 @@ export function createAboutTimeline(
   const meLetters = Array.from(
     scopeEl.querySelectorAll<HTMLElement>("[data-about-me-letter]")
   );
+  const dialStage = scopeEl.querySelector<HTMLElement>(
+    "[data-about-dial-stage]"
+  );
+  const dialWheel = scopeEl.querySelector<SVGGElement>(
+    "[data-about-dial-wheel]"
+  );
+  const dial25El = scopeEl.querySelector<SVGTextElement>("[data-dial-25]");
+  const flyer25El = scopeEl.querySelector<HTMLElement>(
+    "[data-about-25-flyer]"
+  );
+  const target25El = scopeEl.querySelector<HTMLElement>(
+    "[data-about-25-target]"
+  );
   const descriptionWrap = scopeEl.querySelector<HTMLElement>(
     "[data-about-description]"
   );
@@ -41,10 +58,14 @@ export function createAboutTimeline(
 
   if (!section || !titleStage || aboutLetters.length === 0) return;
 
-  // Measure both from the un-transformed DOM state (cached on init & ScrollTrigger refresh):
-  // - initialCenterAboutX: shifts the full "About Me" box so "About" alone sits true dead-center
-  // - dockX / dockY / dockScale: docks full "About Me" bit-for-bit onto the top-left target
+  const rootStyles = getComputedStyle(document.documentElement);
+  const orangeColor =
+    rootStyles.getPropertyValue("--color-orange").trim() || "#ff6a00";
+  const inkColor =
+    rootStyles.getPropertyValue("--color-foreground").trim() || "#17140e";
+
   const computeMetrics = () => {
+    const sectionRect = section.getBoundingClientRect();
     const stageRect = titleStage.getBoundingClientRect();
     const headingEl = titleStage.querySelector("h2");
     const viewportCenterX = window.innerWidth / 2;
@@ -56,52 +77,142 @@ export function createAboutTimeline(
       initialCenterAboutX = viewportCenterX - aboutCenterX;
     }
 
-    if (!titleTarget || !stageRect.width) {
-      return { initialCenterAboutX, dockX: 0, dockY: 0, dockScale: 1 };
+    let dockX = 0;
+    let dockY = 0;
+    let dockScale = 1;
+
+    if (titleTarget && stageRect.width) {
+      const targetRect = titleTarget.getBoundingClientRect();
+      if (targetRect.width) {
+        const fromSize = headingEl
+          ? parseFloat(getComputedStyle(headingEl).fontSize)
+          : stageRect.height;
+        const toSize = parseFloat(getComputedStyle(titleTarget).fontSize);
+        dockScale =
+          fromSize > 0 && toSize > 0
+            ? toSize / fromSize
+            : targetRect.width / stageRect.width;
+
+        const stageCenterX = stageRect.left + stageRect.width / 2;
+        const stageCenterY = stageRect.top + stageRect.height / 2;
+        const targetCenterX = targetRect.left + targetRect.width / 2;
+        const targetCenterY = targetRect.top + targetRect.height / 2;
+
+        dockX = targetCenterX - stageCenterX;
+        dockY = targetCenterY - stageCenterY;
+      }
     }
 
-    const targetRect = titleTarget.getBoundingClientRect();
-    if (!targetRect.width) {
-      return { initialCenterAboutX, dockX: 0, dockY: 0, dockScale: 1 };
+    // Measure exact 12 o'clock takeoff and inline description landing for the "25%" flyer
+    let flyerStartX = 0;
+    let flyerStartY = 0;
+    let flyerStartScale = 1;
+    let flyerEndX = 0;
+    let flyerEndY = 0;
+
+    if (dial25El && target25El && flyer25El) {
+      const dial25Rect = dial25El.getBoundingClientRect();
+      const target25Rect = target25El.getBoundingClientRect();
+      const flyerRect = flyer25El.getBoundingClientRect();
+
+      if (flyerRect.width > 0 && dial25Rect.width > 0 && target25Rect.width > 0) {
+        flyerStartScale = dial25Rect.width / flyerRect.width;
+        flyerStartX =
+          dial25Rect.left -
+          sectionRect.left +
+          dial25Rect.width / 2 -
+          flyerRect.width / 2;
+        flyerStartY =
+          dial25Rect.top -
+          sectionRect.top +
+          dial25Rect.height / 2 -
+          flyerRect.height / 2;
+
+        flyerEndX =
+          target25Rect.left -
+          sectionRect.left +
+          target25Rect.width / 2 -
+          flyerRect.width / 2;
+        flyerEndY =
+          target25Rect.top -
+          sectionRect.top +
+          target25Rect.height / 2 -
+          flyerRect.height / 2;
+      }
     }
-
-    const fromSize = headingEl
-      ? parseFloat(getComputedStyle(headingEl).fontSize)
-      : stageRect.height;
-    const toSize = parseFloat(getComputedStyle(titleTarget).fontSize);
-    const dockScale =
-      fromSize > 0 && toSize > 0
-        ? toSize / fromSize
-        : targetRect.width / stageRect.width;
-
-    const stageCenterX = stageRect.left + stageRect.width / 2;
-    const stageCenterY = stageRect.top + stageRect.height / 2;
-    const targetCenterX = targetRect.left + targetRect.width / 2;
-    const targetCenterY = targetRect.top + targetRect.height / 2;
 
     return {
       initialCenterAboutX,
-      dockX: targetCenterX - stageCenterX,
-      dockY: targetCenterY - stageCenterY,
+      dockX,
+      dockY,
       dockScale,
+      flyerStartX,
+      flyerStartY,
+      flyerStartScale,
+      flyerEndX,
+      flyerEndY,
     };
   };
 
-  let cachedMetrics = { initialCenterAboutX: 0, dockX: 0, dockY: 0, dockScale: 1 };
+  let cachedMetrics = {
+    initialCenterAboutX: 0,
+    dockX: 0,
+    dockY: 0,
+    dockScale: 1,
+    flyerStartX: 0,
+    flyerStartY: 0,
+    flyerStartScale: 1,
+    flyerEndX: 0,
+    flyerEndY: 0,
+  };
+
   const recomputeMetrics = () => {
+    // Clear transforms so every bounding box is measured from its exact resting layout
     gsap.set(titleStage, { clearProps: "transform" });
+    if (dialStage) gsap.set(dialStage, { clearProps: "transform" });
+    if (dialWheel) {
+      gsap.set(dialWheel, { svgOrigin: "0 0", rotation: 0 });
+    }
+    if (descriptionWrap) gsap.set(descriptionWrap, { clearProps: "transform" });
+    if (flyer25El) gsap.set(flyer25El, { clearProps: "transform" });
+
     cachedMetrics = computeMetrics();
   };
 
   recomputeMetrics();
 
-  // Initial states: "About" centered & ready to spring in; orange "Me" hidden until glide left
-  gsap.set(titleStage, { x: cachedMetrics.initialCenterAboutX, y: 0, scale: 1 });
+  // Set initial resting states before scrolling through #about
+  gsap.set(titleStage, {
+    x: cachedMetrics.initialCenterAboutX,
+    y: 0,
+    scale: 1,
+  });
   gsap.set(aboutLetters, { x: 96, opacity: 0, rotation: 5 });
   gsap.set(meLetters, { x: 42, opacity: 0, rotation: 6 });
 
+  if (dialStage) {
+    gsap.set(dialStage, { opacity: 0, y: 110, scale: 0.96 });
+  }
+  if (dialWheel) {
+    gsap.set(dialWheel, { svgOrigin: "0 0", rotation: 96 });
+  }
+  if (dial25El) {
+    gsap.set(dial25El, { fill: inkColor, opacity: 1 });
+  }
+  if (flyer25El) {
+    gsap.set(flyer25El, {
+      opacity: 0,
+      x: cachedMetrics.flyerStartX,
+      y: cachedMetrics.flyerStartY,
+      scale: cachedMetrics.flyerStartScale,
+      transformOrigin: "center center",
+    });
+  }
+  if (target25El) {
+    gsap.set(target25El, { opacity: 0 });
+  }
   if (descriptionWrap) {
-    gsap.set(descriptionWrap, { opacity: 0, y: 42 });
+    gsap.set(descriptionWrap, { opacity: 0, y: 36 });
   }
   if (descWords.length > 0) {
     gsap.set(descWords, { opacity: 0.16 });
@@ -149,16 +260,14 @@ export function createAboutTimeline(
     },
   });
 
-  // 2. Pinned Scroll Timeline:
-  // "About" glides toward the top-left -> orange "Me" reveals beside it during the glide ->
-  // large centered description lifts and illuminates word-by-word
+  // 2. Pinned Master Scroll Timeline for #about
   const tl = gsap.timeline({
     scrollTrigger: {
       id: "about-section-timeline",
       trigger: section,
       pin: section,
       start: "top top",
-      end: () => `+=${Math.round(window.innerHeight * 1.45)}`,
+      end: () => `+=${Math.round(window.innerHeight * 2.75)}`,
       scrub: 0.75,
       anticipatePin: 1,
       invalidateOnRefresh: true,
@@ -168,7 +277,7 @@ export function createAboutTimeline(
     },
   });
 
-  // Brief hold with "About" alone centered dead-middle
+  // Beat 1: Brief hold with "About" dead-center -> glide to top-left & reveal orange "Me"
   tl.fromTo(
     titleStage,
     { x: () => cachedMetrics.initialCenterAboutX, y: 0, scale: 1 },
@@ -176,27 +285,25 @@ export function createAboutTimeline(
       x: () => cachedMetrics.initialCenterAboutX,
       y: 0,
       scale: 1,
-      duration: 0.14,
+      duration: 0.12,
       ease: "none",
     },
     0
   );
 
-  // Glide "About" smoothly toward the top-left header slot
   tl.to(
     titleStage,
     {
       x: () => cachedMetrics.dockX,
       y: () => cachedMetrics.dockY,
       scale: () => cachedMetrics.dockScale,
-      duration: 0.55,
+      duration: 0.48,
       ease: "power2.inOut",
       force3D: false,
     },
-    0.14
+    0.12
   );
 
-  // Reveal orange "Me" letter-by-letter while "About" moves toward the left side
   if (meLetters.length > 0) {
     tl.fromTo(
       meLetters,
@@ -205,50 +312,160 @@ export function createAboutTimeline(
         x: 0,
         opacity: 1,
         rotation: 0,
-        duration: 0.34,
-        stagger: 0.08,
+        duration: 0.3,
+        stagger: 0.07,
         ease: "back.out(1.7)",
       },
-      0.24
+      0.22
     );
   }
 
-  // Lift the large centered editorial description into view
+  // Beat 2: Precision semicircular dial rises into view and rotates on scroll (8% -> 25%)
+  if (dialStage) {
+    tl.fromTo(
+      dialStage,
+      { opacity: 0, y: 110, scale: 0.96 },
+      {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        duration: 0.3,
+        ease: "power3.out",
+      },
+      0.42
+    );
+  }
+
+  if (dialWheel) {
+    tl.fromTo(
+      dialWheel,
+      { svgOrigin: "0 0", rotation: 96 },
+      {
+        svgOrigin: "0 0",
+        rotation: 0,
+        duration: 0.92,
+        ease: "power2.inOut",
+      },
+      0.6
+    );
+  }
+
+  // Highlight "25%" in crisp orange right as it locks onto the 12 o'clock pointer
+  if (dial25El) {
+    tl.to(
+      dial25El,
+      {
+        fill: orangeColor,
+        duration: 0.16,
+        ease: "power2.out",
+      },
+      1.38
+    );
+  }
+
+  // Brief detent hold with "25%" locked at 12 o'clock
+  tl.to({}, { duration: 0.14 }, 1.52);
+
+  // Beat 3: Seamless handoff at 12 o'clock -> dial dissolves -> "25%" drifts into description!
+  const detachAt = 1.66;
+
+  if (flyer25El && dial25El) {
+    // Anchor flyer bit-for-bit over the dial's upright "25%" at detach moment
+    tl.set(
+      flyer25El,
+      {
+        x: () => cachedMetrics.flyerStartX,
+        y: () => cachedMetrics.flyerStartY,
+        scale: () => cachedMetrics.flyerStartScale,
+        opacity: 1,
+      },
+      detachAt
+    );
+    tl.set(dial25El, { opacity: 0 }, detachAt);
+  }
+
+  // Fade out the dial smoothly downward while "25%" stays floating and drifts into place
+  if (dialStage) {
+    tl.to(
+      dialStage,
+      {
+        opacity: 0,
+        y: 52,
+        scale: 0.96,
+        duration: 0.36,
+        ease: "power2.in",
+      },
+      detachAt + 0.02
+    );
+  }
+
+  // Lift the About Me description to its exact resting y: 0 before "25%" lands
   if (descriptionWrap) {
     tl.to(
       descriptionWrap,
       {
         opacity: 1,
         y: 0,
-        duration: 0.42,
+        duration: 0.38,
         ease: "power3.out",
       },
-      0.48
+      detachAt + 0.14
     );
   }
 
-  // Illuminate words sequentially from soft ink to full crisp ink as you read
+  // Drift "25%" smoothly from dial 12 o'clock directly into its exact inline slot
+  const landAt = detachAt + 0.62;
+  if (flyer25El) {
+    tl.to(
+      flyer25El,
+      {
+        x: () => cachedMetrics.flyerEndX,
+        y: () => cachedMetrics.flyerEndY,
+        scale: 1,
+        duration: 0.62,
+        ease: "expo.inOut",
+        force3D: false,
+      },
+      detachAt
+    );
+  }
+
+  // Pixel-exact handoff: inline "25%" turns on underneath while flyer dissolves cleanly
+  if (target25El && flyer25El) {
+    tl.set(target25El, { opacity: 1 }, landAt);
+    tl.to(
+      flyer25El,
+      {
+        opacity: 0,
+        duration: 0.04,
+        ease: "none",
+      },
+      landAt
+    );
+  }
+
+  // Illuminate all surrounding description words smoothly into full ink
   if (descWords.length > 0) {
     tl.to(
       descWords,
       {
         opacity: 1,
-        duration: 0.25,
-        stagger: { each: 0.018 },
+        duration: 0.24,
+        stagger: { each: 0.015 },
         ease: "power1.out",
       },
-      0.58
+      detachAt + 0.24
     );
   }
 
-  // Comfortable reading pause before unpinning to #projects
+  // Beat 4: Comfortable reading pause before releasing to #projects
   tl.to({}, { duration: 0.35 });
 
   return tl;
 }
 
 /**
- * Fallback for prefers-reduced-motion: keeps About Me title at top-left and description visible.
+ * Fallback for prefers-reduced-motion: keeps About Me title at top-left and full description visible.
  */
 export function applyAboutReducedMotion(scopeEl: HTMLElement): void {
   const titleStage = scopeEl.querySelector<HTMLElement>(
@@ -257,13 +474,21 @@ export function applyAboutReducedMotion(scopeEl: HTMLElement): void {
   const titleTarget = scopeEl.querySelector<HTMLElement>(
     "[data-about-title-target]"
   );
+  const dialStage = scopeEl.querySelector<HTMLElement>(
+    "[data-about-dial-stage]"
+  );
+  const flyer25El = scopeEl.querySelector<HTMLElement>(
+    "[data-about-25-flyer]"
+  );
   if (titleStage && titleTarget) {
     gsap.set(titleStage, { opacity: 0 });
     gsap.set(titleTarget.parentElement, { opacity: 1 });
   }
+  if (dialStage) gsap.set(dialStage, { opacity: 0, display: "none" });
+  if (flyer25El) gsap.set(flyer25El, { opacity: 0 });
   gsap.set(
     scopeEl.querySelectorAll(
-      "[data-about-letter], [data-about-me-letter], [data-about-description], [data-about-desc-word]"
+      "[data-about-letter], [data-about-me-letter], [data-about-description], [data-about-desc-word], [data-about-25-target]"
     ),
     { opacity: 1, x: 0, y: 0, rotation: 0 }
   );
