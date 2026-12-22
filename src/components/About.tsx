@@ -128,6 +128,40 @@ export default function About() {
           viewBox="0 0 960 450"
           className="w-[min(96vw,960px)] h-auto max-h-[70vh] overflow-visible"
         >
+          <defs>
+            {/* Tangential motion blur for the spinning dial wheel */}
+            <filter
+              id="about-motion-blur-dial"
+              x="-20%"
+              y="-20%"
+              width="140%"
+              height="140%"
+              colorInterpolationFilters="sRGB"
+            >
+              <feGaussianBlur
+                data-about-dial-blur-node
+                in="SourceGraphic"
+                stdDeviation="0 0"
+              />
+            </filter>
+
+            {/* 2D directional motion blur for the flying 25% handoff */}
+            <filter
+              id="about-motion-blur-flyer"
+              x="-30%"
+              y="-30%"
+              width="160%"
+              height="160%"
+              colorInterpolationFilters="sRGB"
+            >
+              <feGaussianBlur
+                data-about-flyer-blur-node
+                in="SourceGraphic"
+                stdDeviation="0 0"
+              />
+            </filter>
+          </defs>
+
           {/* Fixed Outer Precision Hairline Arc */}
           <circle
             cx={DIAL_CX}

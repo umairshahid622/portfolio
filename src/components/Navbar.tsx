@@ -1,8 +1,10 @@
 import {
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
+  type MouseEvent,
 } from "react";
 import gsap from "gsap";
 import TextSpiralWrap from "./TextSpiralWrap";
@@ -22,6 +24,30 @@ const NAV_LINKS: readonly NavLinkItem[] = [
   { label: "Experience", href: "#experience", strokeColor: "var(--color-blue)" },
   { label: "Contact", href: "#contact", strokeColor: "var(--color-pink)" },
 ];
+
+const TRACKED_SECTION_IDS = [
+  "home",
+  "about",
+  "projects",
+  "skills",
+  "experience",
+  "contact",
+] as const;
+
+/**
+ * Resolves a section's true document-flow container (using GSAP's .pin-spacer
+ * wrapper when the section is pinned by ScrollTrigger so active tracking and
+ * jump targets stay exact even while fixed/pinned).
+ */
+function getSectionFlowElement(id: string): HTMLElement | null {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  const parent = el.parentElement;
+  if (parent && parent.classList.contains("pin-spacer")) {
+    return parent;
+  }
+  return el;
+}
 
 export interface NavbarHandle {
   getBrandElement: () => HTMLAnchorElement | null;
@@ -45,6 +71,8 @@ const Navbar = forwardRef<NavbarHandle, NavbarProps>(function Navbar(
 ) {
   const headerRef = useRef<HTMLElement>(null);
   const brandRef = useRef<HTMLAnchorElement>(null);
+  const scrollTweenRef = useRef<gsap.core.Tween | null>(null);
+  const isProgrammaticScrollRef = useRef(false);
   const [internalActiveHref, setInternalActiveHref] = useState<string | null>(
     null
   );
@@ -53,12 +81,154 @@ const Navbar = forwardRef<NavbarHandle, NavbarProps>(function Navbar(
       ? controlledActiveHref
       : internalActiveHref;
 
-  const handleSelect = (href: string | null) => {
+  const updateActive = (href: string | null) => {
     if (controlledActiveHref === undefined) {
-      setInternalActiveHref(href);
+      setInternalActiveHref((prev) => (prev === href ? prev : href));
     }
     onSelectLink?.(href);
   };
+
+  // Cancel programmatic scroll immediately if user manually wheels or touches
+  useEffect(() => {
+    const cancelAutoScroll = () => {
+      if (scrollTweenRef.current) {
+        scrollTweenRef.current.kill();
+        scrollTweenRef.current = null;
+      }
+      isProgrammaticScrollRef.current = false;
+    };
+
+    window.addEventListener("wheel", cancelAutoScroll, { passive: true });
+    window.addEventListener("touchstart", cancelAutoScroll, { passive: true });
+    return () => {
+      cancelAutoScroll();
+      window.removeEventListener("wheel", cancelAutoScroll);
+      window.removeEventListener("touchstart", cancelAutoScroll);
+    };
+  }, []);
+
+  // Pin-spacer-aware smooth jump when clicking brand or any navbar link
+  const handleNavClick = (
+    event: MouseEvent<HTMLAnchorElement>,
+    href: string | null
+  ) => {
+    const targetId = href ? href.replace(/^#/, "") : "home";
+    const flowEl = getSectionFlowElement(targetId);
+    if (!flowEl) {
+      updateActive(href);
+      return;
+    }
+
+    event.preventDefault();
+    updateActive(href);
+
+    if (scrollTweenRef.current) {
+      scrollTweenRef.current.kill();
+      scrollTweenRef.current = null;
+    }
+
+    const targetTop =
+      targetId === "home"
+        ? 0
+        : Math.max(
+            0,
+            Math.round(flowEl.getBoundingClientRect().top + window.scrollY)
+          );
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (reduceMotion) {
+      isProgrammaticScrollRef.current = false;
+      window.scrollTo({ top: targetTop, behavior: "instant" });
+    } else {
+      isProgrammaticScrollRef.current = true;
+      const proxy = { y: window.scrollY };
+      scrollTweenRef.current = gsap.to(proxy, {
+        y: targetTop,
+        duration: 0.85,
+        ease: "power3.inOut",
+        onUpdate: () => {
+          window.scrollTo({ top: proxy.y, behavior: "instant" });
+        },
+        onComplete: () => {
+          scrollTweenRef.current = null;
+          isProgrammaticScrollRef.current = false;
+        },
+      });
+    }
+
+    if (href) {
+      window.history.replaceState(null, "", href);
+    } else {
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  };
+
+  // Pin-spacer-aware scroll-spy so the active spiral tracks scroll position live
+  useEffect(() => {
+    let rafId = 0;
+
+    const detectActiveSection = () => {
+      rafId = 0;
+      if (isProgrammaticScrollRef.current) return;
+
+      const scrollY = window.scrollY;
+      const probeY = scrollY + window.innerHeight * 0.35;
+
+      let matchedId: string | null = null;
+
+      for (const id of TRACKED_SECTION_IDS) {
+        const flowEl = getSectionFlowElement(id);
+        if (!flowEl) continue;
+
+        const rect = flowEl.getBoundingClientRect();
+        const top = rect.top + scrollY;
+        const bottom = top + rect.height;
+
+        if (probeY >= top && probeY < bottom) {
+          matchedId = id;
+          break;
+        }
+      }
+
+      // Handle scrolling all the way to the very bottom of the page
+      if (
+        !matchedId &&
+        scrollY + window.innerHeight >=
+          document.documentElement.scrollHeight - 4
+      ) {
+        matchedId = "contact";
+      }
+
+      const nextHref =
+        matchedId && matchedId !== "home" ? `#${matchedId}` : null;
+
+      if (controlledActiveHref === undefined) {
+        setInternalActiveHref((prev) => (prev === nextHref ? prev : nextHref));
+      }
+      onSelectLink?.(nextHref);
+    };
+
+    const scheduleDetect = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(detectActiveSection);
+      }
+    };
+
+    window.addEventListener("scroll", scheduleDetect, { passive: true });
+    window.addEventListener("resize", scheduleDetect, { passive: true });
+    // Sync initial state once ScrollTrigger pin-spacers have mounted
+    const initTimer = window.setTimeout(scheduleDetect, 120);
+
+    return () => {
+      window.removeEventListener("scroll", scheduleDetect);
+      window.removeEventListener("resize", scheduleDetect);
+      window.clearTimeout(initTimer);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [controlledActiveHref, onSelectLink]);
 
   useImperativeHandle(ref, () => ({
     getBrandElement: () => brandRef.current,
@@ -106,7 +276,7 @@ const Navbar = forwardRef<NavbarHandle, NavbarProps>(function Navbar(
         <a
           ref={brandRef}
           href="#home"
-          onClick={() => handleSelect(null)}
+          onClick={(e) => handleNavClick(e, null)}
           aria-label="Portfolio."
           className="nav-brand opacity-0 font-display font-normal text-2xl sm:text-3xl tracking-[0.02em] leading-none text-foreground inline-flex items-baseline pt-[0.14em] select-none shrink-0"
           style={{ fontKerning: "none" }}
@@ -145,7 +315,7 @@ const Navbar = forwardRef<NavbarHandle, NavbarProps>(function Navbar(
                   <a
                     href={item.href}
                     aria-current={isActive ? "page" : undefined}
-                    onClick={() => handleSelect(item.href)}
+                    onClick={(e) => handleNavClick(e, item.href)}
                     className="text-sm font-medium tracking-tight text-foreground py-1 inline-flex items-center"
                   >
                     <TextSpiralWrap

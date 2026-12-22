@@ -55,6 +55,12 @@ export function createAboutTimeline(
   const descWords = Array.from(
     scopeEl.querySelectorAll<HTMLElement>("[data-about-desc-word]")
   );
+  const dialBlurNode = scopeEl.querySelector<SVGFEGaussianBlurElement>(
+    "[data-about-dial-blur-node]"
+  );
+  const flyerBlurNode = scopeEl.querySelector<SVGFEGaussianBlurElement>(
+    "[data-about-flyer-blur-node]"
+  );
 
   if (!section || !titleStage || aboutLetters.length === 0) return;
 
@@ -461,7 +467,105 @@ export function createAboutTimeline(
   // Beat 4: Comfortable reading pause before releasing to #projects
   tl.to({}, { duration: 0.35 });
 
-  return tl;
+  // 3. Velocity-Driven Motion Blur for the spinning dial wheel & flying "25%"
+  // Measures live scrubbed angular & 2D velocity each frame and strips filters at rest.
+  let lastDialRot = dialWheel ? Number(gsap.getProperty(dialWheel, "rotation")) || 0 : 0;
+  let lastFlyerX = flyer25El ? Number(gsap.getProperty(flyer25El, "x")) || 0 : 0;
+  let lastFlyerY = flyer25El ? Number(gsap.getProperty(flyer25El, "y")) || 0 : 0;
+  let currentDialBlur = 0;
+  let currentFlyerBlurX = 0;
+  let currentFlyerBlurY = 0;
+  let dialFilterActive = false;
+  let flyerFilterActive = false;
+
+  const setDialFilterActive = (active: boolean) => {
+    if (!dialWheel || dialFilterActive === active) return;
+    dialFilterActive = active;
+    dialWheel.style.filter = active ? "url(#about-motion-blur-dial)" : "";
+  };
+
+  const setFlyerFilterActive = (active: boolean) => {
+    if (!flyer25El || flyerFilterActive === active) return;
+    flyerFilterActive = active;
+    flyer25El.style.filter = active ? "url(#about-motion-blur-flyer)" : "";
+  };
+
+  const updateMotionBlur = () => {
+    // Dial angular velocity -> horizontal-dominant tangential streak
+    if (dialWheel && dialBlurNode) {
+      const nowRot = Number(gsap.getProperty(dialWheel, "rotation")) || 0;
+      const dRot = Math.abs(nowRot - lastDialRot);
+      lastDialRot = nowRot;
+
+      const targetDialBlur = gsap.utils.clamp(0, 10, Math.max(0, dRot - 0.35) * 1.45);
+      currentDialBlur += (targetDialBlur - currentDialBlur) * 0.28;
+
+      if (currentDialBlur < 0.16 && targetDialBlur === 0) {
+        currentDialBlur = 0;
+        if (dialFilterActive) {
+          dialBlurNode.setAttribute("stdDeviation", "0 0");
+          setDialFilterActive(false);
+        }
+      } else {
+        setDialFilterActive(true);
+        dialBlurNode.setAttribute(
+          "stdDeviation",
+          `${currentDialBlur.toFixed(2)} ${(currentDialBlur * 0.14).toFixed(2)}`
+        );
+      }
+    }
+
+    // Flyer 2D velocity -> true directional vector blur along the drift path
+    if (flyer25El && flyerBlurNode) {
+      const nowX = Number(gsap.getProperty(flyer25El, "x")) || 0;
+      const nowY = Number(gsap.getProperty(flyer25El, "y")) || 0;
+      const flyerOp = Number(gsap.getProperty(flyer25El, "opacity")) || 0;
+
+      const dx = flyerOp > 0.05 ? Math.abs(nowX - lastFlyerX) : 0;
+      const dy = flyerOp > 0.05 ? Math.abs(nowY - lastFlyerY) : 0;
+      lastFlyerX = nowX;
+      lastFlyerY = nowY;
+
+      const targetX = gsap.utils.clamp(0, 12, Math.max(0, dx - 0.8) * 0.55);
+      const targetY = gsap.utils.clamp(0, 12, Math.max(0, dy - 0.8) * 0.55);
+
+      currentFlyerBlurX += (targetX - currentFlyerBlurX) * 0.3;
+      currentFlyerBlurY += (targetY - currentFlyerBlurY) * 0.3;
+
+      if (
+        currentFlyerBlurX < 0.16 &&
+        currentFlyerBlurY < 0.16 &&
+        targetX === 0 &&
+        targetY === 0
+      ) {
+        currentFlyerBlurX = 0;
+        currentFlyerBlurY = 0;
+        if (flyerFilterActive) {
+          flyerBlurNode.setAttribute("stdDeviation", "0 0");
+          setFlyerFilterActive(false);
+        }
+      } else {
+        setFlyerFilterActive(true);
+        flyerBlurNode.setAttribute(
+          "stdDeviation",
+          `${currentFlyerBlurX.toFixed(2)} ${currentFlyerBlurY.toFixed(2)}`
+        );
+      }
+    }
+  };
+
+  gsap.ticker.add(updateMotionBlur);
+
+  return {
+    timeline: tl,
+    cleanup: () => {
+      gsap.ticker.remove(updateMotionBlur);
+      setDialFilterActive(false);
+      setFlyerFilterActive(false);
+      dialBlurNode?.setAttribute("stdDeviation", "0 0");
+      flyerBlurNode?.setAttribute("stdDeviation", "0 0");
+    },
+  };
 }
 
 /**
