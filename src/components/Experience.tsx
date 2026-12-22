@@ -74,6 +74,43 @@ export default function Experience() {
       aria-labelledby="experience-heading"
       className="relative h-screen w-full bg-transparent text-foreground overflow-hidden"
     >
+      {/* Directional Horizontal Motion Blur SVG Filters (X-axis only, driven by live track velocity) */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute h-0 w-0 overflow-hidden"
+      >
+        <defs>
+          <filter
+            id="exp-motion-blur-card"
+            x="-15%"
+            y="-15%"
+            width="130%"
+            height="130%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feGaussianBlur
+              data-motion-blur-card-node
+              in="SourceGraphic"
+              stdDeviation="0 0"
+            />
+          </filter>
+          <filter
+            id="exp-motion-blur-bg"
+            x="-20%"
+            y="-20%"
+            width="140%"
+            height="140%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feGaussianBlur
+              data-motion-blur-bg-node
+              in="SourceGraphic"
+              stdDeviation="0 0"
+            />
+          </filter>
+        </defs>
+      </svg>
+
       {/* Unified Full-Viewport Stage (Heading + Timeline in One Container — Zero Watermark Clipping) */}
       <div
         data-experience-viewport

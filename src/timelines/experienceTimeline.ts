@@ -58,6 +58,12 @@ export function createExperienceTimeline(
   const pointerCardLayers = Array.from(
     scopeEl.querySelectorAll<HTMLElement>("[data-pointer-parallax-card]")
   );
+  const cardBlurNode = scopeEl.querySelector<SVGFEGaussianBlurElement>(
+    "[data-motion-blur-card-node]"
+  );
+  const bgBlurNode = scopeEl.querySelector<SVGFEGaussianBlurElement>(
+    "[data-motion-blur-bg-node]"
+  );
 
   const measure = () => {
     const viewportCenter = viewport.clientWidth / 2;
@@ -470,9 +476,87 @@ export function createExperienceTimeline(
     };
   }
 
+  // 4. Velocity-Driven Directional Horizontal Motion Blur (X-axis only)
+  // Samples actual scrubbed track horizontal speed each frame so blur matches scrub inertia
+  // and completely removes the filter at rest for 100% crisp sub-pixel text.
+  let lastTrackX = Number(gsap.getProperty(track, "x")) || 0;
+  let currentCardBlur = 0;
+  let currentBgBlur = 0;
+  let cardFilterActive = false;
+  let bgFilterActive = false;
+
+  const setCardFilterActive = (active: boolean) => {
+    if (cardFilterActive === active) return;
+    cardFilterActive = active;
+    const value = active ? "url(#exp-motion-blur-card)" : "";
+    pointerCardLayers.forEach((el) => {
+      el.style.filter = value;
+    });
+  };
+
+  const setBgFilterActive = (active: boolean) => {
+    if (bgFilterActive === active) return;
+    bgFilterActive = active;
+    const value = active ? "url(#exp-motion-blur-bg)" : "";
+    pointerBgLayers.forEach((el) => {
+      el.style.filter = value;
+    });
+  };
+
+  const updateMotionBlur = () => {
+    const nowX = Number(gsap.getProperty(track, "x")) || 0;
+    const dx = Math.abs(nowX - lastTrackX);
+    lastTrackX = nowX;
+
+    // Ignore micro-jitter (< 3px/frame) and cap directional streak cleanly
+    const targetCardBlur = gsap.utils.clamp(0, 11, Math.max(0, dx - 3) * 0.24);
+    const targetBgBlur = gsap.utils.clamp(0, 16, Math.max(0, dx - 2.2) * 0.34);
+
+    currentCardBlur += (targetCardBlur - currentCardBlur) * 0.28;
+    currentBgBlur += (targetBgBlur - currentBgBlur) * 0.24;
+
+    if (cardBlurNode) {
+      if (currentCardBlur < 0.18 && targetCardBlur === 0) {
+        currentCardBlur = 0;
+        if (cardFilterActive) {
+          cardBlurNode.setAttribute("stdDeviation", "0 0");
+          setCardFilterActive(false);
+        }
+      } else {
+        setCardFilterActive(true);
+        cardBlurNode.setAttribute(
+          "stdDeviation",
+          `${currentCardBlur.toFixed(2)} 0`
+        );
+      }
+    }
+
+    if (bgBlurNode) {
+      if (currentBgBlur < 0.18 && targetBgBlur === 0) {
+        currentBgBlur = 0;
+        if (bgFilterActive) {
+          bgBlurNode.setAttribute("stdDeviation", "0 0");
+          setBgFilterActive(false);
+        }
+      } else {
+        setBgFilterActive(true);
+        bgBlurNode.setAttribute("stdDeviation", `${currentBgBlur.toFixed(2)} 0`);
+      }
+    }
+  };
+
+  gsap.ticker.add(updateMotionBlur);
+
   return {
     timeline: tl,
-    cleanup: cleanupPointer,
+    cleanup: () => {
+      cleanupPointer?.();
+      gsap.ticker.remove(updateMotionBlur);
+      setCardFilterActive(false);
+      setBgFilterActive(false);
+      cardBlurNode?.setAttribute("stdDeviation", "0 0");
+      bgBlurNode?.setAttribute("stdDeviation", "0 0");
+    },
   };
 }
 
