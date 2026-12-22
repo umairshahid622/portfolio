@@ -65,6 +65,7 @@ export default function About() {
               <span
                 key={text}
                 aria-hidden="true"
+                data-about-word={isAccent ? "me" : "about"}
                 className={`inline-flex items-baseline ${
                   isAccent ? "text-orange" : "text-foreground"
                 }`}
@@ -72,7 +73,9 @@ export default function About() {
                 {Array.from(text).map((char, idx) => (
                   <span
                     key={`${text}-${idx}`}
-                    data-about-letter
+                    {...(isAccent
+                      ? { "data-about-me-letter": "" }
+                      : { "data-about-letter": "" })}
                     className="inline-block will-change-transform"
                   >
                     {char}

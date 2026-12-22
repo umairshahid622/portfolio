@@ -8,11 +8,10 @@ gsap.registerPlugin(ScrollTrigger);
  * Standalone GSAP timeline for the About section.
  *
  * Choreography:
- * 1. On entering #about, the giant centered "About Me" springs in letter-by-letter
- *    from the right (About in ink, Me in orange).
- * 2. While #about is pinned, scrolling smoothly docks "About Me" up to the top-left
- *    header rail (matching Work Experience) and brings the large editorial About Me
- *    description into view with a smooth word-by-word illumination reveal.
+ * 1. On entering #about, only the giant "About" springs in dead-center of the viewport.
+ * 2. While #about is pinned, scrolling glides "About" toward the top-left header rail
+ *    and reveals orange "Me" beside it as it moves left -> then lifts and illuminates
+ *    the large centered About Me description.
  */
 export function createAboutTimeline(
   scopeEl: HTMLElement
@@ -24,8 +23,14 @@ export function createAboutTimeline(
   const titleTarget = scopeEl.querySelector<HTMLElement>(
     "[data-about-title-target]"
   );
-  const letters = Array.from(
+  const aboutWordEl = scopeEl.querySelector<HTMLElement>(
+    '[data-about-word="about"]'
+  );
+  const aboutLetters = Array.from(
     scopeEl.querySelectorAll<HTMLElement>("[data-about-letter]")
+  );
+  const meLetters = Array.from(
+    scopeEl.querySelectorAll<HTMLElement>("[data-about-me-letter]")
   );
   const descriptionWrap = scopeEl.querySelector<HTMLElement>(
     "[data-about-description]"
@@ -34,10 +39,67 @@ export function createAboutTimeline(
     scopeEl.querySelectorAll<HTMLElement>("[data-about-desc-word]")
   );
 
-  if (!section || !titleStage || letters.length === 0) return;
+  if (!section || !titleStage || aboutLetters.length === 0) return;
 
-  // Initial states
-  gsap.set(letters, { x: 96, opacity: 0, rotation: 5 });
+  // Measure both from the un-transformed DOM state (cached on init & ScrollTrigger refresh):
+  // - initialCenterAboutX: shifts the full "About Me" box so "About" alone sits true dead-center
+  // - dockX / dockY / dockScale: docks full "About Me" bit-for-bit onto the top-left target
+  const computeMetrics = () => {
+    const stageRect = titleStage.getBoundingClientRect();
+    const headingEl = titleStage.querySelector("h2");
+    const viewportCenterX = window.innerWidth / 2;
+
+    let initialCenterAboutX = 0;
+    if (aboutWordEl) {
+      const aboutRect = aboutWordEl.getBoundingClientRect();
+      const aboutCenterX = aboutRect.left + aboutRect.width / 2;
+      initialCenterAboutX = viewportCenterX - aboutCenterX;
+    }
+
+    if (!titleTarget || !stageRect.width) {
+      return { initialCenterAboutX, dockX: 0, dockY: 0, dockScale: 1 };
+    }
+
+    const targetRect = titleTarget.getBoundingClientRect();
+    if (!targetRect.width) {
+      return { initialCenterAboutX, dockX: 0, dockY: 0, dockScale: 1 };
+    }
+
+    const fromSize = headingEl
+      ? parseFloat(getComputedStyle(headingEl).fontSize)
+      : stageRect.height;
+    const toSize = parseFloat(getComputedStyle(titleTarget).fontSize);
+    const dockScale =
+      fromSize > 0 && toSize > 0
+        ? toSize / fromSize
+        : targetRect.width / stageRect.width;
+
+    const stageCenterX = stageRect.left + stageRect.width / 2;
+    const stageCenterY = stageRect.top + stageRect.height / 2;
+    const targetCenterX = targetRect.left + targetRect.width / 2;
+    const targetCenterY = targetRect.top + targetRect.height / 2;
+
+    return {
+      initialCenterAboutX,
+      dockX: targetCenterX - stageCenterX,
+      dockY: targetCenterY - stageCenterY,
+      dockScale,
+    };
+  };
+
+  let cachedMetrics = { initialCenterAboutX: 0, dockX: 0, dockY: 0, dockScale: 1 };
+  const recomputeMetrics = () => {
+    gsap.set(titleStage, { clearProps: "transform" });
+    cachedMetrics = computeMetrics();
+  };
+
+  recomputeMetrics();
+
+  // Initial states: "About" centered & ready to spring in; orange "Me" hidden until glide left
+  gsap.set(titleStage, { x: cachedMetrics.initialCenterAboutX, y: 0, scale: 1 });
+  gsap.set(aboutLetters, { x: 96, opacity: 0, rotation: 5 });
+  gsap.set(meLetters, { x: 42, opacity: 0, rotation: 6 });
+
   if (descriptionWrap) {
     gsap.set(descriptionWrap, { opacity: 0, y: 42 });
   }
@@ -45,11 +107,11 @@ export function createAboutTimeline(
     gsap.set(descWords, { opacity: 0.16 });
   }
 
-  // 1. Entrance Spring for "About Me" as #about enters the viewport
+  // 1. Entrance Spring for "About" alone as #about enters the viewport
   const entryTl = gsap.timeline({ paused: true });
 
   entryTl.to(
-    letters,
+    aboutLetters,
     {
       opacity: 1,
       duration: 0.22,
@@ -60,7 +122,7 @@ export function createAboutTimeline(
   );
 
   entryTl.to(
-    letters,
+    aboutLetters,
     {
       x: 0,
       rotation: 0,
@@ -87,40 +149,9 @@ export function createAboutTimeline(
     },
   });
 
-  // Compute exact transform to dock centered "About Me" onto top-left header target
-  const getDockTransform = () => {
-    if (!titleTarget) return { x: 0, y: 0, scale: 1 };
-
-    const stageRect = titleStage.getBoundingClientRect();
-    const targetRect = titleTarget.getBoundingClientRect();
-    const headingEl = titleStage.querySelector("h2");
-
-    if (!stageRect.width || !targetRect.width) {
-      return { x: 0, y: 0, scale: 1 };
-    }
-
-    const fromSize = headingEl
-      ? parseFloat(getComputedStyle(headingEl).fontSize)
-      : stageRect.height;
-    const toSize = parseFloat(getComputedStyle(titleTarget).fontSize);
-    const scale =
-      fromSize > 0 && toSize > 0
-        ? toSize / fromSize
-        : targetRect.width / stageRect.width;
-
-    const stageCenterX = stageRect.left + stageRect.width / 2;
-    const stageCenterY = stageRect.top + stageRect.height / 2;
-    const targetCenterX = targetRect.left + targetRect.width / 2;
-    const targetCenterY = targetRect.top + targetRect.height / 2;
-
-    return {
-      x: targetCenterX - stageCenterX,
-      y: targetCenterY - stageCenterY,
-      scale,
-    };
-  };
-
-  // 2. Pinned Scroll Timeline: dock "About Me" to top-left -> reveal large description
+  // 2. Pinned Scroll Timeline:
+  // "About" glides toward the top-left -> orange "Me" reveals beside it during the glide ->
+  // large centered description lifts and illuminates word-by-word
   const tl = gsap.timeline({
     scrollTrigger: {
       id: "about-section-timeline",
@@ -132,21 +163,32 @@ export function createAboutTimeline(
       anticipatePin: 1,
       invalidateOnRefresh: true,
       onRefreshInit: () => {
-        gsap.set(titleStage, { clearProps: "transform" });
+        recomputeMetrics();
       },
     },
   });
 
-  // Brief hold on big centered "About Me" before docking up-left
-  tl.to({}, { duration: 0.14 }, 0);
+  // Brief hold with "About" alone centered dead-middle
+  tl.fromTo(
+    titleStage,
+    { x: () => cachedMetrics.initialCenterAboutX, y: 0, scale: 1 },
+    {
+      x: () => cachedMetrics.initialCenterAboutX,
+      y: 0,
+      scale: 1,
+      duration: 0.14,
+      ease: "none",
+    },
+    0
+  );
 
-  // Glide "About Me" smoothly to the top-left header slot
+  // Glide "About" smoothly toward the top-left header slot
   tl.to(
     titleStage,
     {
-      x: () => getDockTransform().x,
-      y: () => getDockTransform().y,
-      scale: () => getDockTransform().scale,
+      x: () => cachedMetrics.dockX,
+      y: () => cachedMetrics.dockY,
+      scale: () => cachedMetrics.dockScale,
       duration: 0.55,
       ease: "power2.inOut",
       force3D: false,
@@ -154,7 +196,24 @@ export function createAboutTimeline(
     0.14
   );
 
-  // Lift the large editorial description smoothly into view
+  // Reveal orange "Me" letter-by-letter while "About" moves toward the left side
+  if (meLetters.length > 0) {
+    tl.fromTo(
+      meLetters,
+      { x: 42, opacity: 0, rotation: 6 },
+      {
+        x: 0,
+        opacity: 1,
+        rotation: 0,
+        duration: 0.34,
+        stagger: 0.08,
+        ease: "back.out(1.7)",
+      },
+      0.24
+    );
+  }
+
+  // Lift the large centered editorial description into view
   if (descriptionWrap) {
     tl.to(
       descriptionWrap,
@@ -164,7 +223,7 @@ export function createAboutTimeline(
         duration: 0.42,
         ease: "power3.out",
       },
-      0.46
+      0.48
     );
   }
 
@@ -178,11 +237,11 @@ export function createAboutTimeline(
         stagger: { each: 0.018 },
         ease: "power1.out",
       },
-      0.56
+      0.58
     );
   }
 
-  // Comfortable reading pause at the end before unpinning to #projects
+  // Comfortable reading pause before unpinning to #projects
   tl.to({}, { duration: 0.35 });
 
   return tl;
@@ -204,7 +263,7 @@ export function applyAboutReducedMotion(scopeEl: HTMLElement): void {
   }
   gsap.set(
     scopeEl.querySelectorAll(
-      "[data-about-letter], [data-about-description], [data-about-desc-word]"
+      "[data-about-letter], [data-about-me-letter], [data-about-description], [data-about-desc-word]"
     ),
     { opacity: 1, x: 0, y: 0, rotation: 0 }
   );
