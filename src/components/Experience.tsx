@@ -172,7 +172,7 @@ export default function Experience() {
               data-timeline-node
               data-accent={item.accent}
               style={{ "--card-accent": ACCENT_VAR[item.accent] } as CSSProperties}
-              className="relative shrink-0 w-[min(90vw,760px)] flex flex-col items-center font-rubik"
+              className="relative shrink-0 w-[min(90vw,760px)] flex flex-col items-center font-body"
             >
               {/* Giant Ultra-Light Date Watermark Behind the Card */}
               <span
