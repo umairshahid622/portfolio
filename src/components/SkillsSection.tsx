@@ -1,8 +1,9 @@
 import type { CSSProperties } from "react";
 import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
+import { SkillCardVisual, type SkillVisualId } from "./SkillCardVisuals";
 
 interface SkillDeckSlot {
-  id: string;
+  id: SkillVisualId;
   eyebrow: string;
   title: string;
   meta: string;
@@ -138,8 +139,10 @@ export default function SkillsSection() {
                 }
                 className="skills-deck-card w-full h-full rounded-[22px] border p-3.5 flex flex-col justify-between select-none will-change-transform"
               >
-                {/* Top Pastel-Tinted Visual Preview Slot (empty for now) */}
-                <div className="skills-deck-stage w-full flex-[1.55] rounded-[14px]" />
+                {/* Top Pastel-Tinted Visual Preview Stage with Bespoke Inline SVG */}
+                <div className="skills-deck-stage w-full flex-[1.55] rounded-[14px] p-2 flex items-center justify-center overflow-hidden">
+                  <SkillCardVisual id={slot.id} />
+                </div>
 
                 {/* Bottom White Footer (eyebrow, category name, swatch dots + count) */}
                 <div className="flex-1 pt-3.5 px-1.5 pb-1 flex flex-col justify-between">
