@@ -371,6 +371,112 @@ body {
 }
 
 /* ==========================================================================
+ * Projects Vertical Reel Showcase Tokens
+ * ========================================================================== */
+.projects-reel-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 13%,
+    #000 87%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 13%,
+    #000 87%,
+    transparent 100%
+  );
+}
+
+.projects-reel-card {
+  background-color: var(--color-card);
+  border-color: color-mix(
+    in srgb,
+    var(--project-accent, var(--color-card-border)) 22%,
+    var(--color-card-border)
+  );
+  box-shadow:
+    0 24px 52px -20px
+      color-mix(
+        in srgb,
+        var(--project-accent, var(--color-foreground)) 16%,
+        color-mix(in srgb, var(--color-foreground) 14%, transparent)
+      ),
+    0 4px 12px -4px color-mix(in srgb, var(--color-foreground) 6%, transparent);
+}
+
+.projects-accent-text {
+  color: var(--project-accent, var(--color-purple));
+}
+
+.projects-tag-pill {
+  background-color: color-mix(
+    in srgb,
+    var(--project-accent, var(--color-foreground)) 11%,
+    var(--color-card)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--project-accent, var(--color-card-border)) 24%,
+    transparent
+  );
+  color: color-mix(
+    in srgb,
+    var(--project-accent, var(--color-foreground)) 88%,
+    var(--color-foreground)
+  );
+}
+
+.projects-bullet-dot {
+  background-color: color-mix(
+    in srgb,
+    var(--project-accent, var(--color-foreground)) 82%,
+    transparent
+  );
+}
+
+.projects-live-link {
+  background-color: color-mix(
+    in srgb,
+    var(--project-accent, var(--color-foreground)) 12%,
+    var(--color-card)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--project-accent, var(--color-card-border)) 32%,
+    transparent
+  );
+  color: color-mix(
+    in srgb,
+    var(--project-accent, var(--color-foreground)) 92%,
+    var(--color-foreground)
+  );
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.projects-live-link:hover,
+.projects-live-link:focus-visible {
+  background-color: var(--project-accent, var(--color-foreground));
+  border-color: var(--project-accent, var(--color-foreground));
+  color: var(--color-card);
+}
+
+.projects-title-link {
+  transition: color 0.2s ease;
+}
+
+.projects-title-link:hover,
+.projects-title-link:focus-visible {
+  color: var(--project-accent, var(--color-purple));
+}
+
+/* ==========================================================================
  * Directional Ripple Button Architecture (CSS Variables-Driven)
  * ========================================================================== */
 .app-btn {
