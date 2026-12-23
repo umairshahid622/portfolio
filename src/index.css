@@ -694,6 +694,39 @@ body {
     0 4px 14px -4px color-mix(in srgb, var(--color-foreground) 6%, transparent);
 }
 
+.contact-form-slot {
+  border-color: color-mix(
+    in srgb,
+    var(--color-pink) 30%,
+    var(--color-card-border)
+  );
+  background-color: color-mix(
+    in srgb,
+    var(--color-pink) 4%,
+    transparent
+  );
+}
+
+.contact-ripple-ring {
+  border-color: var(--color-pink);
+  box-shadow:
+    0 0 26px 2px color-mix(in srgb, var(--color-pink) 42%, transparent),
+    0 0 12px 0 color-mix(in srgb, var(--color-pink) 30%, transparent) inset;
+}
+
+.contact-ripple-ring-echo {
+  border-color: color-mix(in srgb, var(--color-pink) 55%, var(--color-purple));
+  box-shadow: 0 0 18px 0
+    color-mix(in srgb, var(--color-pink) 26%, transparent);
+}
+
+.contact-burst-phone {
+  color: var(--phone-color, var(--color-pink));
+  filter: drop-shadow(
+    0 6px 12px color-mix(in srgb, var(--phone-color, var(--color-pink)) 30%, transparent)
+  );
+}
+
 .contact-field {
   background-color: color-mix(
     in srgb,

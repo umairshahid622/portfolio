@@ -49,6 +49,49 @@ const HEADING_LINES: readonly (readonly { text: string; accent?: boolean }[])[] 
     [{ text: "In" }, { text: "Touch.", accent: true }],
   ];
 
+interface BurstPhoneParticle {
+  id: number;
+  accent: AccentColor;
+  angleDeg: number;
+  distance: number;
+  spin: number;
+  size: number;
+  delay: number;
+}
+
+// 15 telephone SVG icons across all 5 palette colors (3 each: orange, purple, green, blue, pink)
+const BURST_PHONES: readonly BurstPhoneParticle[] = [
+  { id: 0, accent: "pink", angleDeg: -145, distance: 270, spin: -38, size: 28, delay: 0 },
+  { id: 1, accent: "orange", angleDeg: -110, distance: 295, spin: 32, size: 24, delay: 0.02 },
+  { id: 2, accent: "blue", angleDeg: -72, distance: 265, spin: -26, size: 26, delay: 0.01 },
+  { id: 3, accent: "green", angleDeg: -38, distance: 290, spin: 44, size: 30, delay: 0.03 },
+  { id: 4, accent: "purple", angleDeg: -8, distance: 255, spin: -30, size: 25, delay: 0.015 },
+  { id: 5, accent: "orange", angleDeg: 22, distance: 285, spin: 36, size: 27, delay: 0.025 },
+  { id: 6, accent: "pink", angleDeg: 52, distance: 260, spin: -42, size: 23, delay: 0.01 },
+  { id: 7, accent: "blue", angleDeg: 86, distance: 280, spin: 28, size: 29, delay: 0.03 },
+  { id: 8, accent: "green", angleDeg: 118, distance: 275, spin: -34, size: 25, delay: 0.02 },
+  { id: 9, accent: "purple", angleDeg: 150, distance: 295, spin: 40, size: 28, delay: 0.01 },
+  { id: 10, accent: "blue", angleDeg: 176, distance: 250, spin: -24, size: 22, delay: 0.035 },
+  { id: 11, accent: "orange", angleDeg: -168, distance: 245, spin: 30, size: 22, delay: 0.02 },
+  { id: 12, accent: "green", angleDeg: -128, distance: 225, spin: -46, size: 21, delay: 0.04 },
+  { id: 13, accent: "purple", angleDeg: -52, distance: 230, spin: 26, size: 22, delay: 0.035 },
+  { id: 14, accent: "pink", angleDeg: 134, distance: 235, spin: -32, size: 24, delay: 0.025 },
+];
+
+function BurstTelephoneIcon({ size }: { size: number }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+    >
+      <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.24.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2Z" />
+    </svg>
+  );
+}
+
 interface FormState {
   fullName: string;
   email: string;
@@ -304,11 +347,55 @@ export default function Contact() {
             </div>
           </div>
 
-          {/* Right Column (50%): Message Form Card */}
-          <div className="w-full">
+          {/* Right Column (50%): Slamming Message Form Card + Full-Viewport Impact Ripple & 5-Color Telephone Burst */}
+          <div className="relative w-full">
+            {/* Subtle Dashed Landing Footprint Visible Before Slam Impact */}
+            <div
+              aria-hidden="true"
+              data-contact-form-slot
+              className="contact-form-slot pointer-events-none absolute inset-0 rounded-2xl border-2 border-dashed"
+            />
+
+            {/* Impact FX Layer Centered on Form Card (Shockwave Ripple + 5-Color Telephone SVG Burst) */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-visible z-30"
+            >
+              {/* Primary Full-Viewport Shockwave Ripple */}
+              <div
+                data-contact-ripple-primary
+                className="contact-ripple-ring absolute w-80 h-80 rounded-full border-[1.5px] will-change-transform opacity-0"
+              />
+              {/* Secondary Echo Ripple */}
+              <div
+                data-contact-ripple-echo
+                className="contact-ripple-ring-echo absolute w-80 h-80 rounded-full border will-change-transform opacity-0"
+              />
+
+              {/* 5-Color Palette Telephone SVG Burst Icons */}
+              {BURST_PHONES.map((phone) => (
+                <span
+                  key={phone.id}
+                  data-contact-burst-phone
+                  data-angle={phone.angleDeg}
+                  data-distance={phone.distance}
+                  data-spin={phone.spin}
+                  data-delay={phone.delay}
+                  style={
+                    {
+                      "--phone-color": ACCENT_VAR[phone.accent],
+                    } as CSSProperties
+                  }
+                  className="contact-burst-phone absolute inline-flex items-center justify-center will-change-transform opacity-0"
+                >
+                  <BurstTelephoneIcon size={phone.size} />
+                </span>
+              ))}
+            </div>
+
             <div
               data-contact-form-card
-              className="contact-form-card w-full rounded-2xl border p-6 sm:p-7 will-change-transform"
+              className="contact-form-card relative z-20 w-full rounded-2xl border p-6 sm:p-7 will-change-transform"
             >
               {isSuccess ? (
                 <div className="py-10 flex flex-col items-center text-center">
