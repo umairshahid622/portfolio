@@ -359,28 +359,15 @@ body {
   );
 }
 
-.skills-deck-swatch-1 {
-  background-color: color-mix(
+.skills-tech-chip {
+  background-color: var(--color-card);
+  border-color: color-mix(
     in srgb,
-    var(--card-accent, var(--color-foreground)) 26%,
-    var(--color-card)
+    var(--card-accent, var(--color-card-border)) 20%,
+    var(--color-card-border)
   );
-}
-
-.skills-deck-swatch-2 {
-  background-color: color-mix(
-    in srgb,
-    var(--card-accent, var(--color-foreground)) 48%,
-    var(--color-card)
-  );
-}
-
-.skills-deck-swatch-3 {
-  background-color: color-mix(
-    in srgb,
-    var(--card-accent, var(--color-foreground)) 14%,
-    var(--color-card-pill)
-  );
+  box-shadow: 0 2px 5px -2px
+    color-mix(in srgb, var(--color-foreground) 12%, transparent);
 }
 
 /* ==========================================================================

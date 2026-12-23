@@ -2,24 +2,37 @@ import type { CSSProperties } from "react";
 import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
 import { SkillCardVisual, type SkillVisualId } from "./SkillCardVisuals";
 
+interface TechIcon {
+  name: string;
+  src: string;
+}
+
 interface SkillDeckSlot {
   id: SkillVisualId;
   eyebrow: string;
   title: string;
-  meta: string;
+  extraCount: number;
+  techIcons: readonly TechIcon[];
   accent: AccentColor;
   stackRotate: number;
   stackOffsetX: number;
   stackOffsetY: number;
 }
 
-// 5 collector-card slots matching our 5-color Resume palette and skill categories
+// 5 collector-card slots matching our 5-color Resume palette and first 5 tech SVGs per category
 const SKILL_DECK_SLOTS: readonly SkillDeckSlot[] = [
   {
     id: "core-tech-stack",
     eyebrow: "01 · PRIMARY",
     title: "Core Tech Stack",
-    meta: "9 technologies",
+    extraCount: 4,
+    techIcons: [
+      { name: "React.js", src: "/icons/tech/react.svg" },
+      { name: "Next.js", src: "/icons/tech/nextjs.svg" },
+      { name: "Flutter", src: "/icons/tech/flutter.svg" },
+      { name: "Dart", src: "/icons/tech/dart.svg" },
+      { name: "Node.js", src: "/icons/tech/nodejs.svg" },
+    ],
     accent: "green",
     stackRotate: -2.8,
     stackOffsetX: -8,
@@ -29,7 +42,14 @@ const SKILL_DECK_SLOTS: readonly SkillDeckSlot[] = [
     id: "frontend-web",
     eyebrow: "02 · INTERFACE",
     title: "Frontend & Web",
-    meta: "15 technologies",
+    extraCount: 10,
+    techIcons: [
+      { name: "React.js", src: "/icons/tech/react.svg" },
+      { name: "Next.js", src: "/icons/tech/nextjs.svg" },
+      { name: "Angular", src: "/icons/tech/angular.svg" },
+      { name: "TypeScript", src: "/icons/tech/typescript.svg" },
+      { name: "JavaScript", src: "/icons/tech/javascript.svg" },
+    ],
     accent: "blue",
     stackRotate: 2.1,
     stackOffsetX: 6,
@@ -39,7 +59,14 @@ const SKILL_DECK_SLOTS: readonly SkillDeckSlot[] = [
     id: "mobile-state",
     eyebrow: "03 · CROSS-PLATFORM",
     title: "Mobile & State",
-    meta: "10 technologies",
+    extraCount: 5,
+    techIcons: [
+      { name: "Flutter", src: "/icons/tech/flutter.svg" },
+      { name: "Dart", src: "/icons/tech/dart.svg" },
+      { name: "TensorFlow Lite", src: "/icons/tech/tensorflow.svg" },
+      { name: "Firebase", src: "/icons/tech/firebase.svg" },
+      { name: "Android", src: "/icons/tech/android.svg" },
+    ],
     accent: "purple",
     stackRotate: -1.6,
     stackOffsetX: -5,
@@ -49,7 +76,14 @@ const SKILL_DECK_SLOTS: readonly SkillDeckSlot[] = [
     id: "backend-dbs",
     eyebrow: "04 · ARCHITECTURE",
     title: "Backend & DBs",
-    meta: "11 technologies",
+    extraCount: 6,
+    techIcons: [
+      { name: "Node.js", src: "/icons/tech/nodejs.svg" },
+      { name: "NestJS", src: "/icons/tech/nestjs.svg" },
+      { name: "Express.js", src: "/icons/tech/express.svg" },
+      { name: "PostgreSQL", src: "/icons/tech/postgresql.svg" },
+      { name: "Supabase", src: "/icons/tech/supabase.svg" },
+    ],
     accent: "orange",
     stackRotate: 1.9,
     stackOffsetX: 5,
@@ -59,7 +93,14 @@ const SKILL_DECK_SLOTS: readonly SkillDeckSlot[] = [
     id: "quality-cloud",
     eyebrow: "05 · DELIVERY",
     title: "Quality & Cloud",
-    meta: "12 technologies",
+    extraCount: 7,
+    techIcons: [
+      { name: "Jest", src: "/icons/tech/jest.svg" },
+      { name: "Testing Library", src: "/icons/tech/testinglibrary.svg" },
+      { name: "Playwright", src: "/icons/tech/playwright.svg" },
+      { name: "Codacy", src: "/icons/tech/codacy.svg" },
+      { name: "Docker", src: "/icons/tech/docker.svg" },
+    ],
     accent: "pink",
     stackRotate: -0.6,
     stackOffsetX: 0,
@@ -150,7 +191,7 @@ export default function SkillsSection() {
                     <SkillCardVisual id={slot.id} />
                   </div>
 
-                  {/* Bottom White Footer (eyebrow, category name, swatch dots + count) */}
+                  {/* Bottom White Footer (eyebrow, category name, first 5 tech SVG badges + count) */}
                   <div className="flex-1 pt-3.5 px-1.5 pb-1 flex flex-col justify-between">
                     <div>
                       <p className="skills-deck-eyebrow font-body text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.11em] leading-none">
@@ -162,16 +203,25 @@ export default function SkillsSection() {
                     </div>
 
                     <div className="flex items-center gap-2.5 pt-2">
-                      <div
-                        aria-hidden="true"
-                        className="flex items-center -space-x-1 shrink-0"
-                      >
-                        <span className="skills-deck-swatch-1 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
-                        <span className="skills-deck-swatch-2 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
-                        <span className="skills-deck-swatch-3 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
+                      <div className="flex items-center -space-x-1.5 shrink-0">
+                        {slot.techIcons.map((tech) => (
+                          <span
+                            key={tech.name}
+                            title={tech.name}
+                            className="skills-tech-chip inline-flex items-center justify-center w-6 h-6 rounded-full border ring-2 ring-card p-1"
+                          >
+                            <img
+                              src={tech.src}
+                              alt={tech.name}
+                              className="w-full h-full object-contain"
+                              loading="lazy"
+                              draggable={false}
+                            />
+                          </span>
+                        ))}
                       </div>
                       <span className="font-body text-[11px] font-semibold text-muted leading-none truncate">
-                        {slot.meta}
+                        +{slot.extraCount} more
                       </span>
                     </div>
                   </div>
