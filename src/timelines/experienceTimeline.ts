@@ -30,6 +30,9 @@ export function createExperienceTimeline(
   const nodes = Array.from(
     scopeEl.querySelectorAll<HTMLElement>("[data-timeline-node]")
   );
+  const headingLetters = Array.from(
+    scopeEl.querySelectorAll<HTMLElement>("[data-experience-heading-letter]")
+  );
 
   if (!section || !viewport || !track || nodes.length === 0) return;
 
@@ -290,6 +293,37 @@ export function createExperienceTimeline(
     return revealTl;
   };
 
+  // Hide "Work Experience" heading letters initially — they stagger in right as the section timeline starts
+  let headingRevealed = false;
+  const headingRevealTl = gsap.timeline({ paused: true });
+  if (headingLetters.length > 0) {
+    gsap.set(headingLetters, {
+      opacity: 0,
+      y: 34,
+      rotation: 3,
+    });
+    headingRevealTl.to(headingLetters, {
+      opacity: 1,
+      y: 0,
+      rotation: 0,
+      duration: 0.56,
+      stagger: 0.026,
+      ease: "expo.out",
+    });
+  }
+
+  const revealHeading = () => {
+    if (headingRevealed || headingLetters.length === 0) return;
+    headingRevealed = true;
+    headingRevealTl.timeScale(1).play();
+  };
+
+  const hideHeading = () => {
+    if (!headingRevealed || headingLetters.length === 0) return;
+    headingRevealed = false;
+    headingRevealTl.timeScale(1.8).reverse();
+  };
+
   const cardReveals = nodes.map((_, i) => buildCardSpringReveal(i));
   const revealed = nodes.map(() => false);
 
@@ -317,7 +351,7 @@ export function createExperienceTimeline(
       start: "top top",
       end: () => {
         const m = measure();
-        return `+=${Math.max((m.totalSpan + m.leadSpan) * 1.18, window.innerHeight * 2.85)}`;
+        return `+=${Math.max((m.totalSpan + m.leadSpan) * 1.0, window.innerHeight * 2.15)}`;
       },
       scrub: 0.7,
       anticipatePin: 1,
@@ -328,7 +362,19 @@ export function createExperienceTimeline(
       onRefresh: () => {
         measure();
       },
+      onEnter: () => {
+        revealHeading();
+      },
+      onEnterBack: () => {
+        revealHeading();
+      },
+      onLeaveBack: () => {
+        hideHeading();
+      },
       onUpdate: (self) => {
+        if (self.progress > 0.001) {
+          revealHeading();
+        }
         const currentTime = self.progress * totalDuration;
         for (let i = 0; i < nodes.length; i++) {
           const touchAt = touchTimes[i];
@@ -623,6 +669,7 @@ export function createExperienceTimeline(
     cleanup: () => {
       cleanupPointer?.();
       gsap.ticker.remove(updateMotionBlur);
+      headingRevealTl.kill();
       setCardFilterActive(false);
       setBgFilterActive(false);
       cardBlurNode?.setAttribute("stdDeviation", "0 0");
@@ -644,7 +691,7 @@ export function applyExperienceReducedMotion(scopeEl: HTMLElement): void {
   }
   gsap.set(
     scopeEl.querySelectorAll(
-      "[data-timeline-card], [data-timeline-label], [data-timeline-watermark], [data-timeline-dot], [data-pointer-parallax-bg], [data-pointer-parallax-card]"
+      "[data-experience-heading-letter], [data-timeline-card], [data-timeline-label], [data-timeline-watermark], [data-timeline-dot], [data-pointer-parallax-bg], [data-pointer-parallax-card]"
     ),
     { opacity: 1, y: 0, x: 0, scale: 1, scaleX: 1, scaleY: 1, rotation: 0 }
   );

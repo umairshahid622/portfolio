@@ -35,23 +35,6 @@ const WORK_EXPERIENCE: readonly ExperienceItem[] = [
     stack: "Flutter · Dart Isolates · GetX · CI/CD · Codacy",
   },
   {
-    id: "bx-technologies",
-    accent: "purple",
-    watermarkDate: "2024",
-    badge: "Intern · During University",
-    shortDate: "Apr – Oct 2024",
-    role: "Front-End Developer Intern",
-    company: "BX Technologies",
-    location: "Islamabad, Pakistan",
-    fullDate: "Apr 2024 – Oct 2024",
-    highlights: [
-      "Developed responsive, accessible React.js web apps from Figma designs with modular UI components.",
-      "Added Framer Motion micro-interactions and route transitions without blocking the main thread.",
-      "Reduced initial bundle size and load times with route-based code splitting, image optimization, and component lazy loading.",
-    ],
-    stack: "React.js · Framer Motion · Figma · Code Splitting",
-  },
-  {
     id: "cyber-recon",
     accent: "green",
     watermarkDate: "2022",
@@ -67,6 +50,23 @@ const WORK_EXPERIENCE: readonly ExperienceItem[] = [
       "Added reactive forms and JWT role-based route guards, and split features into lazy-loaded feature modules and shared Angular services.",
     ],
     stack: "Angular · PrimeNG · Material UI · Bootstrap · JWT",
+  },
+  {
+    id: "bx-technologies",
+    accent: "purple",
+    watermarkDate: "2024",
+    badge: "Intern · During University",
+    shortDate: "Apr – Oct 2024",
+    role: "Front-End Developer Intern",
+    company: "BX Technologies",
+    location: "Islamabad, Pakistan",
+    fullDate: "Apr 2024 – Oct 2024",
+    highlights: [
+      "Developed responsive, accessible React.js web apps from Figma designs with modular UI components.",
+      "Added Framer Motion micro-interactions and route transitions without blocking the main thread.",
+      "Reduced initial bundle size and load times with route-based code splitting, image optimization, and component lazy loading.",
+    ],
+    stack: "React.js · Framer Motion · Figma · Code Splitting",
   },
 ];
 
@@ -123,19 +123,36 @@ export default function Experience() {
         data-experience-viewport
         className="relative h-full w-full flex items-end"
       >
-        {/* Top-Left Section Heading */}
+        {/* Top-Left Section Heading (Reveals letter-by-letter when the section timeline starts) */}
         <div className="pointer-events-none absolute top-0 inset-x-0 z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-22 sm:pt-24">
           <h2
             id="experience-heading"
-            className="pointer-events-auto font-display font-normal text-4xl sm:text-5xl md:text-6xl tracking-[0.02em] leading-none text-foreground"
+            aria-label="Work Experience"
+            className="pointer-events-auto font-display font-normal text-4xl sm:text-5xl md:text-6xl tracking-[0.02em] leading-none text-foreground flex flex-wrap items-baseline gap-x-[0.26em]"
           >
-            Work Experience
+            {["Work", "Experience"].map((word, wordIdx) => (
+              <span
+                key={`${word}-${wordIdx}`}
+                aria-hidden="true"
+                className="inline-flex items-baseline"
+              >
+                {Array.from(word).map((char, charIdx) => (
+                  <span
+                    key={`${word}-${charIdx}`}
+                    data-experience-heading-letter
+                    className="inline-block will-change-transform"
+                  >
+                    {char}
+                  </span>
+                ))}
+              </span>
+            ))}
           </h2>
         </div>
 
         <div
           data-experience-track
-          className="relative flex items-end will-change-transform px-[65vw] gap-[55vw] pb-[clamp(4.75rem,9vh,7rem)]"
+          className="relative flex items-end will-change-transform px-[65vw] gap-[36vw] pb-[clamp(4.75rem,9vh,7rem)]"
         >
           {/* Full-Span Horizontal Axis Hairline + Subtle Ruler Ticks */}
           <div
