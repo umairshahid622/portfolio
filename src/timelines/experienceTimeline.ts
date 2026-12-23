@@ -66,11 +66,21 @@ export function createExperienceTimeline(
   );
 
   const measure = () => {
-    const viewportCenter = viewport.clientWidth / 2;
+    const viewportWidth = viewport.clientWidth;
+    const viewportCenter = viewportWidth / 2;
     const centers = nodes.map((n) => n.offsetLeft + n.offsetWidth / 2);
     const firstCenter = centers[0];
     const lastCenter = centers[centers.length - 1];
     const totalSpan = Math.max(1, lastCenter - firstCenter);
+
+    // Start the timeline earlier: Dot 0 waits off to the right while the leading orange
+    // line already extends from the left edge up to viewport center (midway before Card 1).
+    const leadSpan = Math.min(
+      Math.round(viewportWidth * 0.34),
+      Math.max(160, Math.round(firstCenter * 0.6))
+    );
+    const leadStartScaleX =
+      firstCenter > 0 ? Math.max(0, (firstCenter - leadSpan) / firstCenter) : 0;
 
     if (leadBar) {
       gsap.set(leadBar, {
@@ -89,6 +99,9 @@ export function createExperienceTimeline(
     return {
       centers,
       totalSpan,
+      leadSpan,
+      leadStartScaleX,
+      introStartX: viewportCenter - firstCenter + leadSpan,
       xFor: (index: number) => viewportCenter - centers[index],
       progressFor: (index: number) =>
         nodes.length > 1 ? (centers[index] - firstCenter) / totalSpan : 1,
@@ -109,11 +122,11 @@ export function createExperienceTimeline(
 
   const initial = measure();
 
-  // Anchor track at milestone 0; keep all cards hidden strictly above their stem (y: 0)
-  gsap.set(track, { x: initial.xFor(0) });
+  // Start track shifted right so the orange line sits earlier (before Dot 0) and Card 0 reveals late
+  gsap.set(track, { x: initial.introStartX });
   if (leadBar) {
     gsap.set(leadBar, {
-      scaleX: 0,
+      scaleX: initial.leadStartScaleX,
       transformOrigin: "left center",
       backgroundColor: nodeAccents[0],
     });
@@ -126,11 +139,11 @@ export function createExperienceTimeline(
     });
   }
 
-  cards.forEach((card, i) => {
+  cards.forEach((card) => {
     if (!card) return;
     gsap.set(card, {
       opacity: 0,
-      x: i === 0 ? 0 : 48,
+      x: 48,
       y: 0,
       scaleX: 0.86,
       scaleY: 0.12,
@@ -149,11 +162,11 @@ export function createExperienceTimeline(
     gsap.set(dot, { scale: 0.55, opacity: 0.32 });
   });
 
-  watermarks.forEach((wm, i) => {
+  watermarks.forEach((wm) => {
     if (!wm) return;
     gsap.set(wm, {
       opacity: 0,
-      x: i === 0 ? 0 : -140,
+      x: -140,
       y: 22,
     });
   });
@@ -280,48 +293,15 @@ export function createExperienceTimeline(
   const cardReveals = nodes.map((_, i) => buildCardSpringReveal(i));
   const revealed = nodes.map(() => false);
 
-  // 1. Entrance for Card 0: leading line shoots in from left -> touches Dot 0 -> springs Card 0
-  const entryTl = gsap.timeline({ paused: true });
+  // Extended Pinned Horizontal-Scroll Timeline:
+  // 0 -> introGlideDur: leading orange line approaches & touches Dot 0 (late reveal for Card 0!)
+  // then hold -> glide to Dot 1 -> hold -> glide to Dot 2 -> hold
+  const introGlideDur = 0.72;
+  const holdDur = 0.3;
+  const glideDur = 0.9;
+  const touchTimes: number[] = [introGlideDur];
 
-  if (leadBar) {
-    entryTl.to(leadBar, {
-      scaleX: 1,
-      duration: 0.42,
-      ease: "power2.inOut",
-      onComplete: () => {
-        if (!revealed[0]) {
-          revealed[0] = true;
-          cardReveals[0].timeScale(1).play();
-        }
-      },
-    });
-  }
-
-  ScrollTrigger.create({
-    id: "experience-entry-reveal",
-    trigger: section,
-    start: "top 45%",
-    onEnter: () => {
-      entryTl.timeScale(1).play();
-    },
-    onEnterBack: () => {
-      entryTl.timeScale(1).play();
-    },
-    onLeaveBack: () => {
-      if (revealed[0]) {
-        revealed[0] = false;
-        cardReveals[0].timeScale(1.6).reverse();
-      }
-      entryTl.timeScale(1.5).reverse();
-    },
-  });
-
-  // 2. Pinned Horizontal-Scroll Timeline for Card 0 -> Card 1 -> Card 2 ...
-  const holdDur = 0.28;
-  const glideDur = 0.85;
-  const touchTimes: number[] = [0];
-
-  let cursor = holdDur;
+  let cursor = introGlideDur + holdDur;
   for (let i = 1; i < nodes.length; i++) {
     const touchAt = cursor + glideDur;
     touchTimes.push(touchAt);
@@ -335,8 +315,10 @@ export function createExperienceTimeline(
       trigger: section,
       pin: section,
       start: "top top",
-      end: () =>
-        `+=${Math.max(measure().totalSpan * 1.05, window.innerHeight * 2.0)}`,
+      end: () => {
+        const m = measure();
+        return `+=${Math.max((m.totalSpan + m.leadSpan) * 1.18, window.innerHeight * 2.85)}`;
+      },
       scrub: 0.7,
       anticipatePin: 1,
       invalidateOnRefresh: true,
@@ -348,7 +330,7 @@ export function createExperienceTimeline(
       },
       onUpdate: (self) => {
         const currentTime = self.progress * totalDuration;
-        for (let i = 1; i < nodes.length; i++) {
+        for (let i = 0; i < nodes.length; i++) {
           const touchAt = touchTimes[i];
           if (currentTime >= touchAt - 0.015 && !revealed[i]) {
             revealed[i] = true;
@@ -362,16 +344,46 @@ export function createExperienceTimeline(
     },
   });
 
-  // Initial hold on Card 0 (anchors track at xFor(0) across resize)
+  // Initial extended approach: line starts midway before Card 1 -> glides smoothly to touch Dot 0
   tl.fromTo(
     track,
-    { x: () => measure().xFor(0) },
-    { x: () => measure().xFor(0), duration: holdDur, ease: "none" },
+    { x: () => measure().introStartX },
+    { x: () => measure().xFor(0), duration: introGlideDur, ease: "none" },
     0
   );
 
+  if (leadBar) {
+    tl.fromTo(
+      leadBar,
+      { scaleX: () => measure().leadStartScaleX },
+      { scaleX: 1, duration: introGlideDur, ease: "none" },
+      0
+    );
+  }
+
+  // Incoming parallax for Card 0 so it settles dead-center right as the line touches Dot 0
+  if (watermarks[0]) {
+    tl.fromTo(
+      watermarks[0],
+      { x: -140 },
+      { x: 0, duration: introGlideDur, ease: "none" },
+      0
+    );
+  }
+  if (cards[0]) {
+    tl.fromTo(
+      cards[0],
+      { x: 48 },
+      { x: 0, duration: introGlideDur, ease: "none" },
+      0
+    );
+  }
+
+  // Reading hold on Card 0 after late reveal
+  tl.to({}, { duration: holdDur }, introGlideDur);
+
   // Build horizontal glides, axis line extensions, and opposing scroll depth parallax
-  let segCursor = holdDur;
+  let segCursor = introGlideDur + holdDur;
   for (let i = 1; i < nodes.length; i++) {
     const prevIdx = i - 1;
 

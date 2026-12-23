@@ -135,7 +135,7 @@ export default function Experience() {
 
         <div
           data-experience-track
-          className="relative flex items-end will-change-transform px-[50vw] gap-[55vw] pb-[clamp(4.75rem,9vh,7rem)]"
+          className="relative flex items-end will-change-transform px-[65vw] gap-[55vw] pb-[clamp(4.75rem,9vh,7rem)]"
         >
           {/* Full-Span Horizontal Axis Hairline + Subtle Ruler Ticks */}
           <div
