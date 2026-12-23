@@ -20,6 +20,10 @@ export function createSkillsDeckTimeline(
     "[data-skills-deck-section]"
   );
   const stage = scopeEl.querySelector<HTMLElement>("[data-skills-deck-stage]");
+  const headingRail = scopeEl.querySelector<HTMLElement>(
+    "[data-skills-heading-rail]"
+  );
+  const heading = scopeEl.querySelector<HTMLElement>("[data-skills-heading]");
   const fanWraps = Array.from(
     scopeEl.querySelectorAll<HTMLElement>("[data-skills-fan-wrap]")
   );
@@ -77,6 +81,129 @@ export function createSkillsDeckTimeline(
   };
 
   const getDealStartY = () => Math.round(window.innerHeight * 0.74);
+
+  // Compute exact horizontal center offset for "My Skills" inside its max-w-7xl rail
+  const getHeadingCenterX = () => {
+    if (!headingRail || !heading) return 0;
+    const styles = getComputedStyle(headingRail);
+    const padL = parseFloat(styles.paddingLeft) || 0;
+    const padR = parseFloat(styles.paddingRight) || 0;
+    const innerWidth = headingRail.clientWidth - padL - padR;
+    return Math.max(0, Math.round((innerWidth - heading.offsetWidth) / 2));
+  };
+
+  // Start "My Skills" centered horizontally in the middle of the screen (Card 1 is already centered below)
+  let headingDockedLeft = false;
+  if (heading) {
+    gsap.set(heading, {
+      x: getHeadingCenterX(),
+      scaleX: 1,
+      scaleY: 1,
+      skewX: 0,
+      transformOrigin: "left center",
+    });
+  }
+
+  // Elastic squash-and-stretch glide toward the left rail right as Card 2 arrives
+  const shiftHeadingLeft = () => {
+    if (!heading || headingDockedLeft) return;
+    headingDockedLeft = true;
+    gsap.killTweensOf(heading);
+
+    const hTl = gsap.timeline();
+
+    // Glide left with springy elastic settle at x: 0
+    hTl.to(
+      heading,
+      {
+        x: 0,
+        duration: 0.78,
+        ease: "elastic.out(1, 0.52)",
+      },
+      0
+    );
+
+    // Phase 1: Stretch horizontally & lean into motion as it zips left
+    hTl.to(
+      heading,
+      {
+        scaleX: 1.34,
+        scaleY: 0.86,
+        skewX: 10,
+        duration: 0.16,
+        ease: "power2.out",
+      },
+      0
+    );
+
+    // Phase 2: Impact compression on arrival at the left edge
+    hTl.to(
+      heading,
+      {
+        scaleX: 0.88,
+        scaleY: 1.09,
+        skewX: -5,
+        duration: 0.12,
+        ease: "power2.inOut",
+      },
+      0.16
+    );
+
+    // Phase 3: Elastic spring bounce back to crisp 1:1 typography
+    hTl.to(
+      heading,
+      {
+        scaleX: 1,
+        scaleY: 1,
+        skewX: 0,
+        duration: 0.62,
+        ease: "elastic.out(1.2, 0.42)",
+      },
+      0.28
+    );
+  };
+
+  // Reverse stretch back to horizontal center when scrolling back before Card 2
+  const resetHeadingCenter = () => {
+    if (!heading || !headingDockedLeft) return;
+    headingDockedLeft = false;
+    gsap.killTweensOf(heading);
+
+    const centerX = getHeadingCenterX();
+    const hTl = gsap.timeline();
+
+    hTl.to(
+      heading,
+      {
+        x: centerX,
+        duration: 0.56,
+        ease: "back.out(1.4)",
+      },
+      0
+    );
+    hTl.to(
+      heading,
+      {
+        scaleX: 1.22,
+        scaleY: 0.9,
+        skewX: -7,
+        duration: 0.14,
+        ease: "power2.out",
+      },
+      0
+    );
+    hTl.to(
+      heading,
+      {
+        scaleX: 1,
+        scaleY: 1,
+        skewX: 0,
+        duration: 0.42,
+        ease: "elastic.out(1.05, 0.5)",
+      },
+      0.14
+    );
+  };
 
   // Initial states
   fanWraps.forEach((wrap) => {
@@ -281,6 +408,11 @@ export function createSkillsDeckTimeline(
       scrub: 0.65,
       anticipatePin: 1,
       invalidateOnRefresh: true,
+      onRefresh: () => {
+        if (heading && !headingDockedLeft) {
+          gsap.set(heading, { x: getHeadingCenterX(), scaleX: 1, scaleY: 1, skewX: 0 });
+        }
+      },
       onUpdate: (self) => {
         const p = self.progress;
 
@@ -296,9 +428,15 @@ export function createSkillsDeckTimeline(
           if (p >= threshold && !dealt[i]) {
             dealt[i] = true;
             dealCardIn(i);
+            if (i === 1) {
+              shiftHeadingLeft();
+            }
           } else if (p < threshold - 0.025 && dealt[i]) {
             dealt[i] = false;
             retractCardOut(i);
+            if (i === 1) {
+              resetHeadingCenter();
+            }
           }
         }
 
@@ -418,6 +556,9 @@ export function createSkillsDeckTimeline(
     timeline: tl,
     cleanup: () => {
       gsap.ticker.remove(updateDeckBlur);
+      if (heading) {
+        gsap.killTweensOf(heading);
+      }
       hoverListeners.forEach(({ el, onEnter, onLeave }) => {
         el.removeEventListener("pointerenter", onEnter);
         el.removeEventListener("pointerleave", onLeave);
@@ -441,6 +582,7 @@ export function createSkillsDeckTimeline(
  */
 export function applySkillsDeckReducedMotion(scopeEl: HTMLElement): void {
   const stage = scopeEl.querySelector<HTMLElement>("[data-skills-deck-stage]");
+  const heading = scopeEl.querySelector<HTMLElement>("[data-skills-heading]");
   const fanWraps = Array.from(
     scopeEl.querySelectorAll<HTMLElement>("[data-skills-fan-wrap]")
   );
@@ -448,6 +590,10 @@ export function applySkillsDeckReducedMotion(scopeEl: HTMLElement): void {
     scopeEl.querySelectorAll<HTMLElement>("[data-skills-deck-card]")
   );
   if (!stage || cards.length === 0) return;
+
+  if (heading) {
+    gsap.set(heading, { x: 0, scaleX: 1, scaleY: 1, skewX: 0 });
+  }
 
   const count = cards.length;
   const mid = (count - 1) / 2;

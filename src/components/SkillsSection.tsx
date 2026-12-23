@@ -318,8 +318,8 @@ function SkillConceptIcon({ kind }: { kind: ConceptIconKind }) {
   }
 }
 
-const EXPAND_DURATION = 0.36;
-const COLLAPSE_DURATION = 0.3;
+const EXPAND_DURATION = 0.52;
+const COLLAPSE_DURATION = 0.34;
 
 function getExpandedTargetBox(): CardGeometry {
   const vw = window.innerWidth;
@@ -413,26 +413,56 @@ export default function SkillsSection() {
     }
 
     const skillChips = cardEl.querySelectorAll("[data-expanded-skill-chip]");
+    const countBadge = cardEl.querySelector("[data-expanded-skill-count]");
+    const closeBtn = cardEl.querySelector("[data-expanded-close-btn]");
+    const overlayContent = Array.from(cardEl.children);
+    const sourceCard = hoverCardRefs.current[expanded.index];
+
+    // Drop the hovered accent ring so the collapsing card matches the resting deck card
+    delete cardEl.dataset.hovered;
+
+    // Reveal the real deck card underneath (transparent) so we can crossfade into it
+    if (sourceCard) {
+      sourceCard.style.visibility = "visible";
+      gsap.set(sourceCard, { opacity: 0 });
+    }
 
     const tl = gsap.timeline({
       onComplete: () => {
+        if (sourceCard) gsap.set(sourceCard, { clearProps: "opacity" });
         isClosingRef.current = false;
         setExpanded(null);
       },
     });
     activeTweenRef.current = tl;
 
+    // Fade the expanded layout out early so the shrinking shape never shows squished content
+    tl.to(
+      overlayContent,
+      { opacity: 0, duration: 0.16, ease: "power2.in" },
+      0.06
+    );
+
     if (skillChips.length > 0) {
       tl.to(
         skillChips,
         {
           opacity: 0,
-          y: 6,
-          duration: 0.12,
-          ease: "none",
+          y: 8,
+          scale: 0.9,
+          duration: 0.14,
+          stagger: { amount: 0.06, from: "end" },
+          ease: "power2.in",
         },
         0
       );
+    }
+
+    if (countBadge) {
+      tl.to(countBadge, { opacity: 0, scale: 0.85, duration: 0.12, ease: "power2.in" }, 0);
+    }
+    if (closeBtn) {
+      tl.to(closeBtn, { opacity: 0, scale: 0.75, duration: 0.12, ease: "power2.in" }, 0);
     }
 
     if (backdropEl) {
@@ -441,9 +471,9 @@ export default function SkillsSection() {
         {
           opacity: 0,
           duration: COLLAPSE_DURATION,
-          ease: "none",
+          ease: "power2.inOut",
         },
-        0.04
+        0.05
       );
     }
 
@@ -457,9 +487,25 @@ export default function SkillsSection() {
         rotation: target.rotation,
         borderRadius: 22,
         duration: COLLAPSE_DURATION,
-        ease: "none",
+        ease: "power3.inOut",
       },
-      0.04
+      0.05
+    );
+
+    // Seamless crossfade: overlay shell dissolves into the real deck card as it lands
+    const crossfadeAt = 0.05 + COLLAPSE_DURATION * 0.6;
+    const crossfadeDur = COLLAPSE_DURATION * 0.4;
+    if (sourceCard) {
+      tl.to(
+        sourceCard,
+        { opacity: 1, duration: crossfadeDur, ease: "power1.out" },
+        crossfadeAt
+      );
+    }
+    tl.to(
+      cardEl,
+      { opacity: 0, duration: crossfadeDur, ease: "power1.in" },
+      crossfadeAt
     );
   }, [expanded, measureCardGeometry]);
 
@@ -475,6 +521,8 @@ export default function SkillsSection() {
     const target = getExpandedTargetBox();
     const skillChips = cardEl.querySelectorAll("[data-expanded-skill-chip]");
     const countBadge = cardEl.querySelector("[data-expanded-skill-count]");
+    const closeBtn = cardEl.querySelector("[data-expanded-close-btn]");
+    const visualStage = cardEl.querySelector("[data-expanded-visual]");
     const reducedMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -493,7 +541,9 @@ export default function SkillsSection() {
         transformOrigin: "center center",
       });
       gsap.set(skillChips, { opacity: 1, y: 0, scale: 1 });
-      if (countBadge) gsap.set(countBadge, { opacity: 1, y: 0 });
+      if (countBadge) gsap.set(countBadge, { opacity: 1, y: 0, scale: 1 });
+      if (closeBtn) gsap.set(closeBtn, { opacity: 1, scale: 1 });
+      if (visualStage) gsap.set(visualStage, { scale: 1 });
       return;
     }
 
@@ -507,8 +557,10 @@ export default function SkillsSection() {
       borderRadius: 22,
       transformOrigin: "center center",
     });
-    gsap.set(skillChips, { opacity: 0, y: 12, scale: 0.92 });
-    if (countBadge) gsap.set(countBadge, { opacity: 0, y: 8 });
+    gsap.set(skillChips, { opacity: 0, y: 16, scale: 0.86 });
+    if (countBadge) gsap.set(countBadge, { opacity: 0, y: 8, scale: 0.86 });
+    if (closeBtn) gsap.set(closeBtn, { opacity: 0, scale: 0.7 });
+    if (visualStage) gsap.set(visualStage, { scale: 0.92 });
 
     const tl = gsap.timeline();
     activeTweenRef.current = tl;
@@ -518,13 +570,14 @@ export default function SkillsSection() {
         backdropEl,
         {
           opacity: 1,
-          duration: EXPAND_DURATION,
-          ease: "none",
+          duration: 0.34,
+          ease: "power2.out",
         },
         0
       );
     }
 
+    // Springy FLIP expansion from the clicked card's exact slot into viewport center
     tl.to(
       cardEl,
       {
@@ -532,13 +585,50 @@ export default function SkillsSection() {
         top: target.top,
         width: target.width,
         height: target.height,
-        rotation: 0,
         borderRadius: 26,
         duration: EXPAND_DURATION,
-        ease: "none",
+        ease: "back.out(1.22)",
       },
       0
     );
+
+    // Organic elastic rotational settle as the tilted card straightens upright
+    tl.to(
+      cardEl,
+      {
+        rotation: 0,
+        duration: 0.66,
+        ease: "elastic.out(1, 0.56)",
+      },
+      0
+    );
+
+    if (visualStage) {
+      tl.to(
+        visualStage,
+        {
+          scale: 1,
+          duration: 0.54,
+          ease: "back.out(1.65)",
+          clearProps: "transform",
+        },
+        0.12
+      );
+    }
+
+    if (closeBtn) {
+      tl.to(
+        closeBtn,
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 0.34,
+          ease: "back.out(1.8)",
+          clearProps: "transform",
+        },
+        0.26
+      );
+    }
 
     if (countBadge) {
       tl.to(
@@ -546,14 +636,16 @@ export default function SkillsSection() {
         {
           opacity: 1,
           y: 0,
-          duration: 0.24,
-          ease: "power2.out",
+          scale: 1,
+          duration: 0.36,
+          ease: "back.out(1.6)",
+          clearProps: "transform",
         },
-        EXPAND_DURATION * 0.82
+        0.28
       );
     }
 
-    // Staggered reveal of all skill icons & names right as expansion completes
+    // Staggered spring wave reveal of all skill icons & names
     if (skillChips.length > 0) {
       tl.to(
         skillChips,
@@ -561,12 +653,12 @@ export default function SkillsSection() {
           opacity: 1,
           y: 0,
           scale: 1,
-          duration: 0.34,
-          stagger: 0.025,
-          ease: "back.out(1.4)",
+          duration: 0.4,
+          stagger: 0.022,
+          ease: "back.out(1.55)",
           clearProps: "transform",
         },
-        EXPAND_DURATION * 0.88
+        0.3
       );
     }
 
@@ -646,11 +738,15 @@ export default function SkillsSection() {
         </defs>
       </svg>
 
-      {/* Top-Left Section Heading */}
-      <div className="pointer-events-none absolute top-0 inset-x-0 z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-22 sm:pt-24">
+      {/* Section Heading (Starts centered above Card 1, then stretches left & springs to rail when Card 2 arrives) */}
+      <div
+        data-skills-heading-rail
+        className="pointer-events-none absolute top-0 inset-x-0 z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-22 sm:pt-24"
+      >
         <h2
           id="skills-deck-heading"
-          className="pointer-events-auto font-display font-normal text-4xl sm:text-5xl md:text-6xl tracking-[0.02em] leading-none text-foreground"
+          data-skills-heading
+          className="pointer-events-auto inline-block font-display font-normal text-4xl sm:text-5xl md:text-6xl tracking-[0.02em] leading-none text-foreground origin-left will-change-transform"
         >
           <span className="text-green">My</span> Skills
         </h2>
@@ -791,9 +887,10 @@ export default function SkillsSection() {
               {/* Subtle Close Button */}
               <button
                 type="button"
+                data-expanded-close-btn
                 onClick={handleClose}
                 aria-label="Close expanded skill card"
-                className="skills-expand-close absolute top-4 right-4 z-10 w-8 h-8 rounded-full border inline-flex items-center justify-center cursor-pointer focus-visible:outline-none"
+                className="skills-expand-close absolute top-4 right-4 z-10 w-8 h-8 rounded-full border inline-flex items-center justify-center cursor-pointer focus-visible:outline-none will-change-transform"
               >
                 <svg
                   aria-hidden="true"
@@ -810,7 +907,12 @@ export default function SkillsSection() {
 
               {/* Top Pastel-Tinted Visual Preview Stage with Same Inline SVG */}
               <div className="skills-deck-stage w-full h-[155px] sm:h-[175px] shrink-0 rounded-[18px] p-3 flex items-center justify-center overflow-hidden">
-                <SkillCardVisual id={expandedSlot.id} />
+                <div
+                  data-expanded-visual
+                  className="w-full h-full flex items-center justify-center will-change-transform"
+                >
+                  <SkillCardVisual id={expandedSlot.id} />
+                </div>
               </div>
 
               {/* Category Title Row */}
