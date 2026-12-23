@@ -89,10 +89,10 @@ export default function Projects() {
       id="projects"
       data-projects-section
       aria-labelledby="projects-heading"
-      className="relative h-screen w-full bg-transparent text-foreground overflow-hidden"
+      className="relative h-screen w-full bg-transparent text-foreground overflow-hidden flex flex-col lg:block"
     >
-      {/* Top-Left Section Heading */}
-      <div className="pointer-events-none absolute top-0 inset-x-0 z-30 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-22 sm:pt-24">
+      {/* Top-Left Section Heading (normal flow on mobile/tablet so cards never overlap; absolute rail on lg+) */}
+      <div className="pointer-events-none shrink-0 lg:absolute lg:top-0 lg:inset-x-0 z-30 w-full max-w-7xl mx-auto px-5 sm:px-10 pt-20 sm:pt-24">
         <h2
           id="projects-heading"
           className="pointer-events-auto font-display font-normal text-4xl sm:text-5xl md:text-6xl tracking-[0.02em] leading-none text-foreground"
@@ -101,18 +101,17 @@ export default function Projects() {
         </h2>
       </div>
 
-      {/* Main Split Stage: Vertical Card Reel (Left) + Staggered Title (Right) */}
-      <div className="relative h-full w-full max-w-7xl mx-auto px-6 sm:px-10 grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-0">
-        {/* Left Column: Vertical Film-Reel of Showcase Cards */}
+      {/* Main Responsive Stage: Stacked (Title -> Card Reel) on <lg; Split (Card Reel | Title) on lg+ */}
+      <div className="relative flex-1 min-h-0 lg:h-full w-full max-w-7xl mx-auto px-5 sm:px-10 flex flex-col lg:grid lg:grid-cols-12 lg:items-center gap-2 lg:gap-0 pb-4 lg:pb-0">
+        {/* Card Reel Column (Bottom flex-1 on <lg, Left 7 cols on lg+) */}
         <div
           data-projects-reel-viewport
-          className="projects-reel-mask lg:col-span-7 relative h-full w-full overflow-hidden flex items-center"
+          className="projects-reel-mask order-2 lg:order-1 flex-1 min-h-0 lg:flex-none lg:col-span-7 relative lg:h-full w-full overflow-hidden flex items-center"
         >
           <div
             data-projects-reel-track
-            className="absolute inset-x-0 top-1/2 flex flex-col items-center lg:items-start will-change-transform"
+            className="absolute inset-x-0 top-[42%] lg:top-1/2 flex flex-col items-center lg:items-start lg:mt-[28px] will-change-transform"
             style={{
-              marginTop: 28,
               gap: REEL_CARD_GAP,
             }}
           >
@@ -128,27 +127,27 @@ export default function Projects() {
                     "--project-accent": ACCENT_VAR[project.accent],
                   } as CSSProperties
                 }
-                className="projects-reel-card w-full max-w-[620px] rounded-2xl border p-5 sm:p-6 flex flex-col shrink-0 will-change-transform"
+                className="projects-reel-card w-full max-w-[620px] rounded-2xl border p-4 sm:p-6 flex flex-col shrink-0 will-change-transform"
               >
                 {/* Top Tagline Header */}
-                <div className="flex items-center justify-between gap-3 pb-3 border-b border-card-border/70">
-                  <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center justify-between gap-2.5 sm:gap-3 pb-2.5 sm:pb-3 border-b border-card-border/70">
+                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                     <span
                       aria-hidden="true"
                       className="projects-bullet-dot inline-block w-2 h-2 rounded-full shrink-0"
                     />
-                    <p className="font-rubik text-sm sm:text-[15px] font-bold tracking-[-0.015em] text-foreground truncate">
+                    <p className="font-rubik text-[13px] sm:text-[15px] font-bold tracking-[-0.015em] leading-snug text-foreground sm:truncate">
                       {project.tagline}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     {project.liveUrl && (
                       <a
                         href={project.liveUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Open ${project.title} live site in a new tab`}
-                        className="projects-live-link group font-rubik inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] font-semibold tracking-tight leading-none"
+                        className="projects-live-link group font-rubik inline-flex items-center gap-1 rounded-md border px-2 sm:px-2.5 py-1 text-[10.5px] sm:text-[11px] font-semibold tracking-tight leading-none"
                       >
                         <span>Live</span>
                         <svg
@@ -167,19 +166,19 @@ export default function Projects() {
                         </svg>
                       </a>
                     )}
-                    <span className="projects-tag-pill font-body shrink-0 inline-flex items-center rounded-md border px-2 py-1 text-[10.5px] font-bold tabular-nums leading-none">
+                    <span className="projects-tag-pill font-body shrink-0 inline-flex items-center rounded-md border px-1.5 sm:px-2 py-1 text-[10px] sm:text-[10.5px] font-bold tabular-nums leading-none">
                       {project.indexLabel}
                     </span>
                   </div>
                 </div>
 
                 {/* Project Highlights Bullet Points */}
-                <ul className="font-body space-y-2.5 py-4 text-[12.5px] sm:text-[13.5px] font-medium leading-[1.52] text-foreground/80">
+                <ul className="font-body space-y-2 sm:space-y-2.5 py-3 sm:py-4 text-[12px] sm:text-[13.5px] font-medium leading-[1.46] sm:leading-[1.52] text-foreground/80">
                   {project.highlights.map((point, pointIdx) => (
-                    <li key={pointIdx} className="flex items-start gap-2.5">
+                    <li key={pointIdx} className="flex items-start gap-2 sm:gap-2.5">
                       <span
                         aria-hidden="true"
-                        className="projects-bullet-dot mt-[0.52em] inline-block w-1.5 h-1.5 rounded-full shrink-0"
+                        className="projects-bullet-dot mt-[0.5em] inline-block w-1.5 h-1.5 rounded-full shrink-0"
                       />
                       <span>{point}</span>
                     </li>
@@ -187,11 +186,11 @@ export default function Projects() {
                 </ul>
 
                 {/* Bottom Tech Tags */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-card-border/70">
+                <div className="flex flex-wrap items-center gap-1.5 pt-2.5 sm:pt-3 border-t border-card-border/70">
                   {project.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="projects-tag-pill font-body inline-flex items-center rounded-md border px-2.5 py-1 text-[11px] font-semibold tracking-tight leading-none"
+                      className="projects-tag-pill font-body inline-flex items-center rounded-md border px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10.5px] sm:text-[11px] font-semibold tracking-tight leading-none"
                     >
                       {tag}
                     </span>
@@ -202,7 +201,7 @@ export default function Projects() {
           </div>
         </div>
 
-        {/* Right Column: Counter & Staggered Project Titles */}
+        {/* Counter & Staggered Project Titles (Top strip below heading on <lg, Right 5 cols on lg+) */}
         <div
           data-projects-right-panel
           style={
@@ -210,12 +209,12 @@ export default function Projects() {
               "--project-accent": ACCENT_VAR[initialProject.accent],
             } as CSSProperties
           }
-          className="lg:col-span-5 relative flex items-center lg:pl-10 pt-4 lg:pt-14"
+          className="order-1 lg:order-2 shrink-0 lg:col-span-5 relative flex items-center pt-3 sm:pt-4 lg:pl-10 lg:pt-14"
         >
           {/* Stacked Counter + Staggered Letter Title Slots */}
           <div className="w-full">
             {/* Project Index Counter: 01 / 03 */}
-            <div className="font-body text-xs sm:text-sm font-bold tracking-[0.2em] mb-3 tabular-nums flex items-center">
+            <div className="font-body text-xs sm:text-sm font-bold tracking-[0.2em] mb-1.5 sm:mb-2 lg:mb-3 tabular-nums flex items-center">
               <span className="relative inline-block w-7 h-5 overflow-hidden">
                 {PROJECT_SLOTS.map((project, idx) => (
                   <span
@@ -237,7 +236,7 @@ export default function Projects() {
             </div>
 
             {/* Reduced Display Project Titles (fade up on exit, stagger letters in on enter) */}
-            <div className="relative w-full min-h-[4.5rem] sm:min-h-[6rem]">
+            <div className="relative w-full min-h-[2.4rem] sm:min-h-[3.25rem] lg:min-h-[6rem]">
               {PROJECT_SLOTS.map((project, idx) => {
                 const words = project.title.split(" ");
                 const titleContent = words.map((word, wordIdx) => {
@@ -279,7 +278,7 @@ export default function Projects() {
                         "--project-accent": ACCENT_VAR[project.accent],
                       } as CSSProperties
                     }
-                    className="absolute inset-x-0 top-0 font-display font-normal text-[clamp(1.75rem,3vw,2.75rem)] tracking-[0.02em] leading-[1.08] text-foreground flex flex-wrap items-baseline gap-x-[0.26em] will-change-transform"
+                    className="absolute inset-x-0 top-0 font-display font-normal text-[clamp(1.55rem,5.8vw,2.75rem)] lg:text-[clamp(1.75rem,3vw,2.75rem)] tracking-[0.02em] leading-[1.08] text-foreground flex flex-wrap items-baseline gap-x-[0.26em] will-change-transform"
                   >
                     {project.liveUrl ? (
                       <a
