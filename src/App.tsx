@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import Home from "./components/Home";
 import About from "./components/About";
-import Skills from "./components/Skills";
+import SkillsSection from "./components/SkillsSection";
 import Experience from "./components/Experience";
 import Projects from "./components/Projects";
 import Contact from "./components/Contact";
@@ -16,9 +16,9 @@ import {
   createAboutTimeline,
 } from "./timelines/aboutTimeline";
 import {
-  applySkillsReducedMotion,
-  createSkillsTimeline,
-} from "./timelines/skillsTimeline";
+  applySkillsDeckReducedMotion,
+  createSkillsDeckTimeline,
+} from "./timelines/skillsDeckTimeline";
 import {
   applyExperienceReducedMotion,
   createExperienceTimeline,
@@ -56,10 +56,10 @@ export default function App() {
           <About />
         </SectionTimeline>
         <SectionTimeline
-          timeline={createSkillsTimeline}
-          onReducedMotion={applySkillsReducedMotion}
+          timeline={createSkillsDeckTimeline}
+          onReducedMotion={applySkillsDeckReducedMotion}
         >
-          <Skills />
+          <SkillsSection />
         </SectionTimeline>
         <SectionTimeline
           timeline={createExperienceTimeline}

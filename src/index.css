@@ -276,6 +276,79 @@ body {
     0 2px 6px color-mix(in srgb, var(--color-foreground) 4%, transparent);
 }
 
+.skills-badge {
+  background-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-foreground)) 12%,
+    transparent
+  );
+  color: var(--card-accent, var(--color-foreground));
+}
+
+.skills-bar-track {
+  background-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-foreground)) 10%,
+    var(--color-card-pill)
+  );
+}
+
+.skills-bar-fill {
+  background-color: var(--card-accent, var(--color-foreground));
+}
+
+.skills-value {
+  color: var(--card-accent, var(--color-foreground));
+}
+
+/* ==========================================================================
+ * Skills Deck Collector Card Layout (Frame 1 -> Frame 5 Stack-to-Fan)
+ * ========================================================================== */
+.skills-deck-card {
+  background-color: var(--color-card);
+  border-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-border)) 18%,
+    var(--color-card-border)
+  );
+  box-shadow:
+    0 22px 44px -18px color-mix(in srgb, var(--color-foreground) 16%, transparent),
+    0 6px 16px -6px color-mix(in srgb, var(--color-foreground) 7%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--color-card) 80%, transparent) inset;
+}
+
+.skills-deck-stage {
+  background-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-pill)) 11%,
+    var(--color-card)
+  );
+}
+
+.skills-deck-swatch-1 {
+  background-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-foreground)) 26%,
+    var(--color-card)
+  );
+}
+
+.skills-deck-swatch-2 {
+  background-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-foreground)) 48%,
+    var(--color-card)
+  );
+}
+
+.skills-deck-swatch-3 {
+  background-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-foreground)) 14%,
+    var(--color-card-pill)
+  );
+}
+
 /* ==========================================================================
  * Directional Ripple Button Architecture (CSS Variables-Driven)
  * ========================================================================== */

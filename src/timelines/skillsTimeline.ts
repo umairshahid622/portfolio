@@ -12,8 +12,9 @@ gsap.registerPlugin(ScrollTrigger);
  *   Core Tech Stack -> Frontend & Web -> Mobile & State -> Backend & DBs -> Quality & Cloud.
  * - Each item sharpens and scales to 1.0 as it centers inside the floating pill window,
  *   while neighboring items smoothly soften in opacity, scale, and optical blur.
- * - The pill dynamically hugs the active label's width and tints to its palette accent,
- *   and the right-side empty card grid swaps cleanly in sync with each active category.
+ * - The pill dynamically hugs the active label's width and tints to its palette accent.
+ * - The right-side skill graph card swaps cleanly and animates its horizontal bars
+ *   from 0 -> target proficiency in sync with each active category.
  */
 export function createSkillsTimeline(
   scopeEl: HTMLElement
@@ -106,15 +107,59 @@ export function createSkillsTimeline(
     }
   };
 
-  // Show active empty-card group cleanly with a subtle vertical lift transition
+  // Helper to animate the horizontal skill bars inside a given category group
+  const animateBarsIn = (group: HTMLElement) => {
+    const bars = Array.from(
+      group.querySelectorAll<HTMLElement>("[data-skill-bar]")
+    );
+    const values = Array.from(
+      group.querySelectorAll<HTMLElement>("[data-skill-value]")
+    );
+
+    gsap.killTweensOf(bars);
+    gsap.killTweensOf(values);
+
+    bars.forEach((bar, i) => {
+      const targetScale = (Number(bar.dataset.level) || 0) / 100;
+      gsap.fromTo(
+        bar,
+        { scaleX: 0 },
+        {
+          scaleX: targetScale,
+          duration: 0.68,
+          delay: 0.06 + i * 0.055,
+          ease: "expo.out",
+        }
+      );
+    });
+
+    gsap.fromTo(
+      values,
+      { opacity: 0, x: -6 },
+      {
+        opacity: 1,
+        x: 0,
+        duration: 0.38,
+        stagger: 0.055,
+        delay: 0.18,
+        ease: "power2.out",
+      }
+    );
+  };
+
+  // Show active skill graph card cleanly with bar-sweep animation
   let currentGroupIdx = -1;
+  let hasEnteredSection = false;
+
   const setActiveCardGroup = (nextIdx: number, immediate = false) => {
     const clamped = Math.max(0, Math.min(cardGroups.length - 1, nextIdx));
     if (clamped === currentGroupIdx) return;
     currentGroupIdx = clamped;
 
     cardGroups.forEach((group, idx) => {
-      const cards = group.querySelectorAll("[data-skills-empty-card]");
+      const card = group.querySelector("[data-skills-empty-card]");
+      const bars = group.querySelectorAll<HTMLElement>("[data-skill-bar]");
+      const values = group.querySelectorAll<HTMLElement>("[data-skill-value]");
       const isActive = idx === clamped;
 
       if (immediate) {
@@ -122,36 +167,44 @@ export function createSkillsTimeline(
           opacity: isActive ? 1 : 0,
           pointerEvents: isActive ? "auto" : "none",
         });
-        gsap.set(cards, { y: isActive ? 0 : 18, scale: isActive ? 1 : 0.95 });
+        if (card) {
+          gsap.set(card, { y: isActive ? 0 : 18, scale: isActive ? 1 : 0.96 });
+        }
+        gsap.set(bars, { scaleX: 0 });
+        gsap.set(values, { opacity: 0, x: -6 });
         return;
       }
 
       gsap.killTweensOf(group);
-      gsap.killTweensOf(cards);
+      if (card) gsap.killTweensOf(card);
+      gsap.killTweensOf(bars);
+      gsap.killTweensOf(values);
 
       if (isActive) {
         gsap.set(group, { pointerEvents: "auto" });
         gsap.to(group, {
           opacity: 1,
-          duration: 0.3,
+          duration: 0.28,
           ease: "power2.out",
         });
-        gsap.fromTo(
-          cards,
-          { y: 18, scale: 0.95 },
-          {
-            y: 0,
-            scale: 1,
-            duration: 0.45,
-            stagger: 0.035,
-            ease: "back.out(1.4)",
-          }
-        );
+        if (card) {
+          gsap.fromTo(
+            card,
+            { y: 16, scale: 0.97 },
+            {
+              y: 0,
+              scale: 1,
+              duration: 0.42,
+              ease: "back.out(1.35)",
+            }
+          );
+        }
+        animateBarsIn(group);
       } else {
         gsap.set(group, { pointerEvents: "none" });
         gsap.to(group, {
           opacity: 0,
-          duration: 0.22,
+          duration: 0.2,
           ease: "power2.in",
         });
       }
@@ -163,6 +216,25 @@ export function createSkillsTimeline(
   gsap.set(track, { y: 0 });
   applyWheelVisuals(0);
   setActiveCardGroup(0, true);
+
+  // Sweep in the initial category's graph bars when #skills enters the viewport
+  ScrollTrigger.create({
+    id: "skills-entry-bars",
+    trigger: section,
+    start: "top 55%",
+    onEnter: () => {
+      if (!hasEnteredSection && cardGroups[currentGroupIdx]) {
+        hasEnteredSection = true;
+        animateBarsIn(cardGroups[currentGroupIdx]);
+      }
+    },
+    onEnterBack: () => {
+      if (!hasEnteredSection && cardGroups[currentGroupIdx]) {
+        hasEnteredSection = true;
+        animateBarsIn(cardGroups[currentGroupIdx]);
+      }
+    },
+  });
 
   // Build stepped timeline (brief hold on each category -> smooth roll to next)
   const holdDur = 0.24;
@@ -220,7 +292,7 @@ export function createSkillsTimeline(
 }
 
 /**
- * Fallback for prefers-reduced-motion: keeps first category active with no pinning or blur.
+ * Fallback for prefers-reduced-motion: keeps first category and its skill graph immediately visible.
  */
 export function applySkillsReducedMotion(scopeEl: HTMLElement): void {
   const items = Array.from(
@@ -246,6 +318,13 @@ export function applySkillsReducedMotion(scopeEl: HTMLElement): void {
     gsap.set(group.querySelectorAll("[data-skills-empty-card]"), {
       y: 0,
       scale: 1,
+    });
+    group.querySelectorAll<HTMLElement>("[data-skill-bar]").forEach((bar) => {
+      gsap.set(bar, { scaleX: (Number(bar.dataset.level) || 0) / 100 });
+    });
+    gsap.set(group.querySelectorAll("[data-skill-value]"), {
+      opacity: 1,
+      x: 0,
     });
   });
 }
