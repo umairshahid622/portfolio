@@ -26,8 +26,16 @@ export function createSkillsDeckTimeline(
   const cards = Array.from(
     scopeEl.querySelectorAll<HTMLElement>("[data-skills-deck-card]")
   );
+  const hoverCards = Array.from(
+    scopeEl.querySelectorAll<HTMLElement>("[data-skills-hover-card]")
+  );
 
-  if (!section || !stage || cards.length === 0 || fanWraps.length !== cards.length) {
+  if (
+    !section ||
+    !stage ||
+    cards.length === 0 ||
+    fanWraps.length !== cards.length
+  ) {
     return;
   }
 
@@ -214,6 +222,54 @@ export function createSkillsDeckTimeline(
     idx === 0 ? 0 : 0.11 + (idx - 1) * 0.13
   );
   let lastFanRestored = false;
+  let isHoverReady = false;
+
+  const liftCard = (hoverCard: HTMLElement) => {
+    hoverCard.dataset.hovered = "true";
+    gsap.to(hoverCard, {
+      y: -38,
+      scale: 1.035,
+      duration: 0.42,
+      ease: "back.out(1.9)",
+      overwrite: "auto",
+    });
+  };
+
+  const lowerCard = (hoverCard: HTMLElement) => {
+    delete hoverCard.dataset.hovered;
+    gsap.to(hoverCard, {
+      y: 0,
+      scale: 1,
+      duration: 0.34,
+      ease: "power3.out",
+      overwrite: "auto",
+    });
+  };
+
+  const resetAllHovers = () => {
+    hoverCards.forEach((hc) => lowerCard(hc));
+  };
+
+  const hoverListeners: Array<{
+    el: HTMLElement;
+    onEnter: () => void;
+    onLeave: () => void;
+  }> = [];
+
+  hoverCards.forEach((hc) => {
+    const onEnter = () => {
+      if (!isHoverReady) return;
+      liftCard(hc);
+    };
+    const onLeave = () => {
+      lowerCard(hc);
+    };
+    hc.addEventListener("pointerenter", onEnter);
+    hc.addEventListener("pointerleave", onLeave);
+    hc.addEventListener("focus", onEnter);
+    hc.addEventListener("blur", onLeave);
+    hoverListeners.push({ el: hc, onEnter, onLeave });
+  });
 
   const tl = gsap.timeline({
     scrollTrigger: {
@@ -227,6 +283,13 @@ export function createSkillsDeckTimeline(
       invalidateOnRefresh: true,
       onUpdate: (self) => {
         const p = self.progress;
+
+        // Enable pull-out hover once the 5 cards are fanning out
+        const nextHoverReady = p >= 0.78;
+        if (!nextHoverReady && isHoverReady) {
+          resetAllHovers();
+        }
+        isHoverReady = nextHoverReady;
 
         for (let i = 1; i < count; i++) {
           const threshold = dealThresholds[i];
@@ -355,6 +418,15 @@ export function createSkillsDeckTimeline(
     timeline: tl,
     cleanup: () => {
       gsap.ticker.remove(updateDeckBlur);
+      hoverListeners.forEach(({ el, onEnter, onLeave }) => {
+        el.removeEventListener("pointerenter", onEnter);
+        el.removeEventListener("pointerleave", onLeave);
+        el.removeEventListener("focus", onEnter);
+        el.removeEventListener("blur", onLeave);
+        delete el.dataset.hovered;
+        gsap.killTweensOf(el);
+        gsap.set(el, { y: 0, scale: 1 });
+      });
       cards.forEach((card, idx) => {
         gsap.killTweensOf(card);
         card.style.filter = "";

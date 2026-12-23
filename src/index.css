@@ -315,12 +315,46 @@ body {
     0 22px 44px -18px color-mix(in srgb, var(--color-foreground) 16%, transparent),
     0 6px 16px -6px color-mix(in srgb, var(--color-foreground) 7%, transparent),
     0 0 0 1px color-mix(in srgb, var(--color-card) 80%, transparent) inset;
+  transition:
+    border-color 0.24s ease,
+    box-shadow 0.28s ease;
 }
 
 .skills-deck-stage {
   background-color: color-mix(
     in srgb,
     var(--card-accent, var(--color-card-pill)) 11%,
+    var(--color-card)
+  );
+  transition: background-color 0.26s ease;
+}
+
+.skills-deck-eyebrow {
+  color: var(--color-muted);
+  transition: color 0.22s ease;
+}
+
+.skills-deck-card[data-hovered="true"] {
+  border-color: var(--card-accent, var(--color-foreground));
+  box-shadow:
+    0 0 0 1.5px var(--card-accent, var(--color-foreground)),
+    0 28px 54px -18px
+      color-mix(
+        in srgb,
+        var(--card-accent, var(--color-foreground)) 28%,
+        color-mix(in srgb, var(--color-foreground) 16%, transparent)
+      ),
+    0 8px 20px -6px color-mix(in srgb, var(--color-foreground) 8%, transparent);
+}
+
+.skills-deck-card[data-hovered="true"] .skills-deck-eyebrow {
+  color: var(--card-accent, var(--color-foreground));
+}
+
+.skills-deck-card[data-hovered="true"] .skills-deck-stage {
+  background-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-pill)) 18%,
     var(--color-card)
   );
 }

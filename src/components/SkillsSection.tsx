@@ -125,51 +125,58 @@ export default function SkillsSection() {
               style={{ zIndex: idx + 1 }}
               className="absolute inset-0 will-change-transform"
             >
-              <article
+              <div
                 data-skills-deck-card
                 data-card-index={idx}
                 data-stack-rotate={slot.stackRotate}
                 data-stack-x={slot.stackOffsetX}
                 data-stack-y={slot.stackOffsetY}
-                aria-label={slot.title}
-                style={
-                  {
-                    "--card-accent": ACCENT_VAR[slot.accent],
-                  } as CSSProperties
-                }
-                className="skills-deck-card w-full h-full rounded-[22px] border p-3.5 flex flex-col justify-between select-none will-change-transform"
+                className="w-full h-full will-change-transform"
               >
-                {/* Top Pastel-Tinted Visual Preview Stage with Bespoke Inline SVG */}
-                <div className="skills-deck-stage w-full flex-[1.55] rounded-[14px] p-2 flex items-center justify-center overflow-hidden">
-                  <SkillCardVisual id={slot.id} />
-                </div>
-
-                {/* Bottom White Footer (eyebrow, category name, swatch dots + count) */}
-                <div className="flex-1 pt-3.5 px-1.5 pb-1 flex flex-col justify-between">
-                  <div>
-                    <p className="font-body text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.11em] text-muted leading-none">
-                      {slot.eyebrow}
-                    </p>
-                    <h3 className="font-rubik font-bold text-lg sm:text-[1.22rem] tracking-[-0.025em] leading-snug text-foreground mt-1.5">
-                      {slot.title}
-                    </h3>
+                <article
+                  data-skills-hover-card
+                  data-card-index={idx}
+                  tabIndex={0}
+                  aria-label={slot.title}
+                  style={
+                    {
+                      "--card-accent": ACCENT_VAR[slot.accent],
+                    } as CSSProperties
+                  }
+                  className="skills-deck-card w-full h-full rounded-[22px] border p-3.5 flex flex-col justify-between select-none cursor-pointer outline-none will-change-transform"
+                >
+                  {/* Top Pastel-Tinted Visual Preview Stage with Bespoke Inline SVG */}
+                  <div className="skills-deck-stage w-full flex-[1.55] rounded-[14px] p-2 flex items-center justify-center overflow-hidden">
+                    <SkillCardVisual id={slot.id} />
                   </div>
 
-                  <div className="flex items-center gap-2.5 pt-2">
-                    <div
-                      aria-hidden="true"
-                      className="flex items-center -space-x-1 shrink-0"
-                    >
-                      <span className="skills-deck-swatch-1 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
-                      <span className="skills-deck-swatch-2 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
-                      <span className="skills-deck-swatch-3 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
+                  {/* Bottom White Footer (eyebrow, category name, swatch dots + count) */}
+                  <div className="flex-1 pt-3.5 px-1.5 pb-1 flex flex-col justify-between">
+                    <div>
+                      <p className="skills-deck-eyebrow font-body text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.11em] leading-none">
+                        {slot.eyebrow}
+                      </p>
+                      <h3 className="font-rubik font-bold text-lg sm:text-[1.22rem] tracking-[-0.025em] leading-snug text-foreground mt-1.5">
+                        {slot.title}
+                      </h3>
                     </div>
-                    <span className="font-body text-[11px] font-semibold text-muted leading-none truncate">
-                      {slot.meta}
-                    </span>
+
+                    <div className="flex items-center gap-2.5 pt-2">
+                      <div
+                        aria-hidden="true"
+                        className="flex items-center -space-x-1 shrink-0"
+                      >
+                        <span className="skills-deck-swatch-1 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
+                        <span className="skills-deck-swatch-2 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
+                        <span className="skills-deck-swatch-3 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
+                      </div>
+                      <span className="font-body text-[11px] font-semibold text-muted leading-none truncate">
+                        {slot.meta}
+                      </span>
+                    </div>
                   </div>
-                </div>
-              </article>
+                </article>
+              </div>
             </div>
           ))}
         </div>
