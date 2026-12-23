@@ -1,6 +1,7 @@
 import { useRef, type RefObject } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
+import { ScrambleTextPlugin } from "gsap/ScrambleTextPlugin";
 import LetterRevealHeading, {
   type AccentColor,
   type LetterRevealHeadingHandle,
@@ -8,7 +9,7 @@ import LetterRevealHeading, {
 import AppButton from "./AppButton";
 import type { NavbarHandle } from "./Navbar";
 
-gsap.registerPlugin(useGSAP);
+gsap.registerPlugin(useGSAP, ScrambleTextPlugin);
 
 const HERO_NAME_WORDS = ["Umair", "Shahid"] as const;
 
@@ -45,6 +46,48 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
 
         const headingEl = headingHandle.getElement();
         if (!headingEl) return;
+
+        // Lock page scrolling until the intro animation ("Loading." -> "Portfolio." + hero reveal) completes
+        window.scrollTo({ top: 0, behavior: "instant" });
+        const prevHtmlOverflow = document.documentElement.style.overflow;
+        const prevBodyOverflow = document.body.style.overflow;
+        let isScrollLocked = true;
+
+        const preventScrollEvent = (event: Event) => {
+          event.preventDefault();
+        };
+        const SCROLL_KEYS = new Set([
+          " ",
+          "ArrowUp",
+          "ArrowDown",
+          "PageUp",
+          "PageDown",
+          "Home",
+          "End",
+        ]);
+        const preventScrollKey = (event: KeyboardEvent) => {
+          if (SCROLL_KEYS.has(event.key)) {
+            event.preventDefault();
+          }
+        };
+
+        const unlockScroll = () => {
+          if (!isScrollLocked) return;
+          isScrollLocked = false;
+          document.documentElement.style.overflow = prevHtmlOverflow;
+          document.body.style.overflow = prevBodyOverflow;
+          window.removeEventListener("wheel", preventScrollEvent);
+          window.removeEventListener("touchmove", preventScrollEvent);
+          window.removeEventListener("keydown", preventScrollKey);
+        };
+
+        document.documentElement.style.overflow = "hidden";
+        document.body.style.overflow = "hidden";
+        window.addEventListener("wheel", preventScrollEvent, { passive: false });
+        window.addEventListener("touchmove", preventScrollEvent, {
+          passive: false,
+        });
+        window.addEventListener("keydown", preventScrollKey);
 
         // Compute exact sub-pixel delta & typographic scale from the inner text spans
         // so the gliding heading lands bit-for-bit over the Navbar brand with zero shift
@@ -99,12 +142,18 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
         gsap.set(actions, { x: 110, opacity: 0 });
 
         // Synced Master Timeline:
-        // 1. Nested LetterRevealHeading timeline (letter reveal + select sweep + left un-reveal)
-        // 2. Smooth glide of "Portfolio." directly to the Navbar brand slot in App.tsx
+        // 1. Nested LetterRevealHeading timeline ("Loading." reveal + pink select sweep + left un-reveal)
+        // 2. Smooth glide toward Navbar brand slot while scrambling "Loading" -> "Portfolio" (preserving pink dot)
         // 3. Flicker-free handoff + nested Navbar reveal + spring-from-right Hero reveal
-        const master = gsap.timeline();
+        const wordEl =
+          headingEl.querySelector<HTMLElement>('[data-reveal-word="true"]');
+        const master = gsap.timeline({
+          onComplete: unlockScroll,
+        });
 
         master.add(headingHandle.createTimeline(), 0);
+
+        master.addLabel("dockToNav", "+=0.05");
 
         master.to(
           stageWrap,
@@ -112,12 +161,32 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
             x: () => getTargetTransform().x,
             y: () => getTargetTransform().y,
             scale: () => getTargetTransform().scale,
-            duration: 0.9,
+            duration: 0.98,
             ease: "expo.inOut",
             force3D: false,
           },
-          "+=0.05"
+          "dockToNav"
         );
+
+        if (wordEl) {
+          master.to(
+            wordEl,
+            {
+              duration: 0.78,
+              ease: "none",
+              scrambleText: {
+                text: "Portfolio",
+                chars: "upperCase",
+                speed: 0.45,
+                revealDelay: 0.12,
+              },
+              onStart: () => {
+                headingEl.setAttribute("aria-label", "Portfolio.");
+              },
+            },
+            "dockToNav+=0.04"
+          );
+        }
 
         master.set(navBrand, { opacity: 1 });
         master.to(stageWrap, {
@@ -201,6 +270,10 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
           },
           "heroReveal+=0.32"
         );
+
+        return () => {
+          unlockScroll();
+        };
       });
 
       mm.add("(prefers-reduced-motion: reduce)", () => {
@@ -234,7 +307,7 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
       data-home-section
       className="relative h-screen w-full bg-transparent text-foreground flex items-center justify-center px-6 overflow-x-clip"
     >
-      {/* Intro "Portfolio." Stage Overlay (glides directly into Navbar brand slot) */}
+      {/* Intro "Loading." -> scrambles into "Portfolio." while gliding into Navbar brand slot */}
       <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center px-6 select-none">
         <div
           ref={stageHeadingWrapRef}
@@ -242,7 +315,7 @@ export default function Home({ navbarRef, accentColor = "purple" }: HomeProps) {
         >
           <LetterRevealHeading
             ref={headingRef}
-            text="Portfolio."
+            text="Loading."
             accentColor={accentColor}
             autoPlay={false}
             className="font-display font-normal text-[clamp(3.75rem,13vw,13rem)] tracking-[0.02em] leading-none"

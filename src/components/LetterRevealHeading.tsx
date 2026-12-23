@@ -197,31 +197,43 @@ const LetterRevealHeading = forwardRef<
         />
       )}
 
-      {/* Split Letters (trailing dot highlighted in accent color) */}
+      {/* Split Letters (word & trailing dot separated so ScrambleText preserves the accent dot) */}
       <span
         data-reveal-text="true"
         aria-hidden="true"
         className="relative z-10 inline-flex items-baseline"
         style={{ fontKerning: "none" }}
       >
-        {chars.map((char, index) => {
-          const isTrailingDot = index === chars.length - 1 && char === ".";
-          return (
-            <span
-              key={`${char}-${index}`}
-              className="inline-block overflow-hidden align-bottom pb-[0.12em] -mb-[0.12em]"
-            >
+        <span
+          data-reveal-word="true"
+          className="inline-flex items-baseline whitespace-nowrap"
+        >
+          {(chars[chars.length - 1] === "." ? chars.slice(0, -1) : chars).map(
+            (char, index) => (
               <span
-                className="letter-char inline-block will-change-transform"
-                style={
-                  isTrailingDot ? { color: "var(--reveal-accent)" } : undefined
-                }
+                key={`${char}-${index}`}
+                className="inline-block overflow-hidden align-bottom pb-[0.12em] -mb-[0.12em]"
               >
-                {char === " " ? "\u00A0" : char}
+                <span className="letter-char inline-block will-change-transform">
+                  {char === " " ? "\u00A0" : char}
+                </span>
               </span>
+            )
+          )}
+        </span>
+        {chars[chars.length - 1] === "." && (
+          <span
+            data-reveal-dot="true"
+            className="inline-block overflow-hidden align-bottom pb-[0.12em] -mb-[0.12em]"
+          >
+            <span
+              className="letter-char inline-block will-change-transform"
+              style={{ color: "var(--reveal-accent)" }}
+            >
+              .
             </span>
-          );
-        })}
+          </span>
+        )}
       </span>
 
       {/* Sweeping Vertical Selection Caret Bar */}
