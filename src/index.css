@@ -370,6 +370,96 @@ body {
     color-mix(in srgb, var(--color-foreground) 12%, transparent);
 }
 
+.skills-expand-backdrop {
+  background-color: color-mix(
+    in srgb,
+    var(--color-foreground) 22%,
+    transparent
+  );
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.skills-expand-close {
+  background-color: color-mix(in srgb, var(--color-card) 92%, transparent);
+  border-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-border)) 28%,
+    var(--color-card-border)
+  );
+  color: var(--color-foreground);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.skills-expand-close:hover,
+.skills-expand-close:focus-visible {
+  background-color: var(--card-accent, var(--color-foreground));
+  border-color: var(--card-accent, var(--color-foreground));
+  color: var(--color-card);
+}
+
+.skills-expanded-count {
+  background-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-pill)) 12%,
+    var(--color-card)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-border)) 26%,
+    transparent
+  );
+  color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-foreground)) 88%,
+    var(--color-foreground)
+  );
+}
+
+.skills-expanded-item {
+  background-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-pill)) 7%,
+    var(--color-card)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-border)) 20%,
+    var(--color-card-border)
+  );
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.skills-expanded-item:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-foreground)) 55%,
+    var(--color-card-border)
+  );
+  background-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-pill)) 13%,
+    var(--color-card)
+  );
+}
+
+.skills-expanded-item-icon {
+  background-color: var(--color-card);
+  border-color: color-mix(
+    in srgb,
+    var(--card-accent, var(--color-card-border)) 18%,
+    var(--color-card-border)
+  );
+  color: var(--card-accent, var(--color-foreground));
+}
+
 /* ==========================================================================
  * Projects Vertical Reel Showcase Tokens
  * ========================================================================== */
@@ -606,14 +696,23 @@ body {
 .contact-field:focus {
   outline: none;
   background-color: var(--color-card);
-  border-color: var(--color-pink);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-pink) 14%, transparent);
+  border-color: transparent;
 }
 
 .contact-field[aria-invalid="true"] {
   border-color: var(--color-orange);
-  box-shadow: 0 0 0 3px
-    color-mix(in srgb, var(--color-orange) 14%, transparent);
+}
+
+.contact-field[aria-invalid="true"]:focus {
+  border-color: transparent;
+}
+
+.contact-border-glow {
+  filter: blur(2px);
+}
+
+.contact-border-aura {
+  filter: blur(5px);
 }
 
 .contact-alert-error {

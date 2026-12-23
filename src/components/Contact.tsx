@@ -6,6 +6,7 @@ import {
 } from "react";
 import emailjs from "@emailjs/browser";
 import AppButton from "./AppButton";
+import FocusBorderOverlay from "./FocusBorderOverlay";
 import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
 
 const EMAILJS_SERVICE_ID = import.meta.env.VITE_APP_EMAILJS_SERVICE_ID || "";
@@ -93,6 +94,7 @@ export default function Contact() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [focusedField, setFocusedField] = useState<keyof FormState | null>(null);
 
   const validate = (): boolean => {
     const errors: FieldErrors = {};
@@ -210,9 +212,9 @@ export default function Contact() {
       className="relative min-h-screen w-full bg-transparent text-foreground flex items-center pt-24 pb-16 lg:py-0 overflow-hidden"
     >
       <div className="w-full max-w-7xl mx-auto px-6 sm:px-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Left Column: "Let's Get In Touch." + Email & WhatsApp Cards */}
-          <div className="lg:col-span-5 flex flex-col items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
+          {/* Left Column (50%): "Let's Get In Touch." + Email & WhatsApp Cards */}
+          <div className="flex flex-col items-start">
             <h2
               id="contact-heading"
               aria-label="Let's Get In Touch."
@@ -255,7 +257,7 @@ export default function Contact() {
             </p>
 
             {/* Email & WhatsApp Direct Contact Cards */}
-            <div className="mt-7 w-full max-w-md flex flex-col gap-3.5">
+            <div className="mt-7 w-full max-w-lg flex flex-col gap-3.5">
               {CONTACT_CHANNELS.map((channel) => (
                 <a
                   key={channel.id}
@@ -302,8 +304,8 @@ export default function Contact() {
             </div>
           </div>
 
-          {/* Right Column: Message Form Card */}
-          <div className="lg:col-span-7 w-full">
+          {/* Right Column (50%): Message Form Card */}
+          <div className="w-full">
             <div
               data-contact-form-card
               className="contact-form-card w-full rounded-2xl border p-6 sm:p-7 will-change-transform"
@@ -399,19 +401,37 @@ export default function Contact() {
                     >
                       Full Name <span className="text-pink">*</span>
                     </label>
-                    <input
-                      id="contact-fullName"
-                      name="fullName"
-                      type="text"
-                      autoComplete="name"
-                      required
-                      value={formData.fullName}
-                      onChange={handleChange}
-                      disabled={isSubmitting}
-                      placeholder="Your name"
-                      aria-invalid={Boolean(fieldErrors.fullName)}
-                      className="contact-field w-full rounded-xl border px-3.5 py-2.5 font-body text-sm font-medium"
-                    />
+                    <div className="relative rounded-xl">
+                      <input
+                        id="contact-fullName"
+                        name="fullName"
+                        type="text"
+                        autoComplete="name"
+                        required
+                        value={formData.fullName}
+                        onChange={handleChange}
+                        onFocus={() => setFocusedField("fullName")}
+                        onBlur={() =>
+                          setFocusedField((prev) =>
+                            prev === "fullName" ? null : prev
+                          )
+                        }
+                        disabled={isSubmitting}
+                        placeholder="Your name"
+                        aria-invalid={Boolean(fieldErrors.fullName)}
+                        className="contact-field relative z-10 w-full rounded-xl border px-3.5 py-2.5 font-body text-sm font-medium"
+                      />
+                      <FocusBorderOverlay
+                        active={focusedField === "fullName"}
+                        radius={12}
+                        strokeWidth={1.75}
+                        colorVar={
+                          fieldErrors.fullName
+                            ? "var(--color-orange)"
+                            : "var(--color-pink)"
+                        }
+                      />
+                    </div>
                     {fieldErrors.fullName && (
                       <p className="mt-1 font-body text-xs font-semibold text-orange">
                         {fieldErrors.fullName}
@@ -427,19 +447,37 @@ export default function Contact() {
                     >
                       Email Address <span className="text-pink">*</span>
                     </label>
-                    <input
-                      id="contact-email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={formData.email}
-                      onChange={handleChange}
-                      disabled={isSubmitting}
-                      placeholder="you@example.com"
-                      aria-invalid={Boolean(fieldErrors.email)}
-                      className="contact-field w-full rounded-xl border px-3.5 py-2.5 font-body text-sm font-medium"
-                    />
+                    <div className="relative rounded-xl">
+                      <input
+                        id="contact-email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={formData.email}
+                        onChange={handleChange}
+                        onFocus={() => setFocusedField("email")}
+                        onBlur={() =>
+                          setFocusedField((prev) =>
+                            prev === "email" ? null : prev
+                          )
+                        }
+                        disabled={isSubmitting}
+                        placeholder="you@example.com"
+                        aria-invalid={Boolean(fieldErrors.email)}
+                        className="contact-field relative z-10 w-full rounded-xl border px-3.5 py-2.5 font-body text-sm font-medium"
+                      />
+                      <FocusBorderOverlay
+                        active={focusedField === "email"}
+                        radius={12}
+                        strokeWidth={1.75}
+                        colorVar={
+                          fieldErrors.email
+                            ? "var(--color-orange)"
+                            : "var(--color-pink)"
+                        }
+                      />
+                    </div>
                     {fieldErrors.email && (
                       <p className="mt-1 font-body text-xs font-semibold text-orange">
                         {fieldErrors.email}
@@ -455,18 +493,36 @@ export default function Contact() {
                     >
                       Message <span className="text-pink">*</span>
                     </label>
-                    <textarea
-                      id="contact-message"
-                      name="message"
-                      rows={4}
-                      required
-                      value={formData.message}
-                      onChange={handleChange}
-                      disabled={isSubmitting}
-                      placeholder="Tell me about your project, role, or idea..."
-                      aria-invalid={Boolean(fieldErrors.message)}
-                      className="contact-field w-full rounded-xl border px-3.5 py-2.5 font-body text-sm font-medium resize-none"
-                    />
+                    <div className="relative rounded-xl">
+                      <textarea
+                        id="contact-message"
+                        name="message"
+                        rows={4}
+                        required
+                        value={formData.message}
+                        onChange={handleChange}
+                        onFocus={() => setFocusedField("message")}
+                        onBlur={() =>
+                          setFocusedField((prev) =>
+                            prev === "message" ? null : prev
+                          )
+                        }
+                        disabled={isSubmitting}
+                        placeholder="Tell me about your project, role, or idea..."
+                        aria-invalid={Boolean(fieldErrors.message)}
+                        className="contact-field relative z-10 block w-full rounded-xl border px-3.5 py-2.5 font-body text-sm font-medium resize-none"
+                      />
+                      <FocusBorderOverlay
+                        active={focusedField === "message"}
+                        radius={12}
+                        strokeWidth={1.75}
+                        colorVar={
+                          fieldErrors.message
+                            ? "var(--color-orange)"
+                            : "var(--color-pink)"
+                        }
+                      />
+                    </div>
                     {fieldErrors.message && (
                       <p className="mt-1 font-body text-xs font-semibold text-orange">
                         {fieldErrors.message}
