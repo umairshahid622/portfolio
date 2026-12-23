@@ -9,6 +9,10 @@ import {
 import gsap from "gsap";
 import TextSpiralWrap from "./TextSpiralWrap";
 import AppButton from "./AppButton";
+import {
+  HandDrawnArrowMenuButton,
+  MobileNavPanel,
+} from "./MobileNavMenu";
 import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
 
 interface NavLinkItem {
@@ -76,6 +80,7 @@ const Navbar = forwardRef<NavbarHandle, NavbarProps>(function Navbar(
   const [internalActiveHref, setInternalActiveHref] = useState<string | null>(
     null
   );
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const activeHref =
     controlledActiveHref !== undefined
       ? controlledActiveHref
@@ -267,83 +272,106 @@ const Navbar = forwardRef<NavbarHandle, NavbarProps>(function Navbar(
   }));
 
   return (
-    <header
-      ref={headerRef}
-      className="site-navbar fixed top-0 left-0 right-0 z-40 w-full bg-transparent"
-    >
-      <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 h-20 flex items-center justify-between gap-6">
-        {/* Left Brand Target Slot — where the hero "Portfolio." lands */}
-        <a
-          ref={brandRef}
-          href="#home"
-          onClick={(e) => handleNavClick(e, null)}
-          aria-label="Portfolio."
-          className="nav-brand opacity-0 font-display font-normal text-2xl sm:text-3xl tracking-[0.02em] leading-none text-foreground inline-flex items-baseline pt-[0.14em] select-none shrink-0"
-          style={{ fontKerning: "none" }}
-        >
-          <span
-            data-brand-text="true"
-            aria-hidden="true"
-            className="inline-flex items-baseline"
+    <>
+      <header
+        ref={headerRef}
+        className={`site-navbar fixed top-0 left-0 right-0 ${
+          isMobileMenuOpen ? "z-[60]" : "z-40"
+        } w-full bg-transparent`}
+      >
+        <div className="w-full max-w-7xl mx-auto px-6 sm:px-10 h-20 flex items-center justify-between gap-6">
+          {/* Left Brand Target Slot — where the hero "Portfolio." lands */}
+          <a
+            ref={brandRef}
+            href="#home"
+            onClick={(e) => {
+              setIsMobileMenuOpen(false);
+              handleNavClick(e, null);
+            }}
+            aria-label="Portfolio."
+            className="nav-brand opacity-0 font-display font-normal text-2xl sm:text-3xl tracking-[0.02em] leading-none text-foreground inline-flex items-baseline pt-[0.14em] select-none shrink-0"
+            style={{ fontKerning: "none" }}
           >
-            {Array.from("Portfolio.").map((char, i) => (
-              <span
-                key={i}
-                className="inline-block"
-                style={
-                  char === "."
-                    ? { color: ACCENT_VAR[brandAccentColor] }
-                    : undefined
-                }
-              >
-                {char}
-              </span>
-            ))}
-          </span>
-        </a>
-
-        {/* Navigation Links + Resume Action */}
-        <nav
-          aria-label="Primary navigation"
-          className="font-rubik flex items-center gap-5 sm:gap-8"
-        >
-          <ul className="hidden md:flex items-center gap-8">
-            {NAV_LINKS.map((item) => {
-              const isActive = activeHref === item.href;
-              return (
-                <li key={item.href} className="nav-reveal-item opacity-0">
-                  <a
-                    href={item.href}
-                    aria-current={isActive ? "page" : undefined}
-                    onClick={(e) => handleNavClick(e, item.href)}
-                    className="text-sm font-medium tracking-tight text-foreground py-1 inline-flex items-center"
-                  >
-                    <TextSpiralWrap
-                      active={isActive}
-                      strokeColor={item.strokeColor}
-                      strokeWidth={1.8}
-                    >
-                      {item.label}
-                    </TextSpiralWrap>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="nav-reveal-item opacity-0">
-            <AppButton
-              href="/Resume.pdf"
-              target="_blank"
-              variant="primary"
-              size="sm"
+            <span
+              data-brand-text="true"
+              aria-hidden="true"
+              className="inline-flex items-baseline"
             >
-              Resume
-            </AppButton>
-          </div>
-        </nav>
-      </div>
-    </header>
+              {Array.from("Portfolio.").map((char, i) => (
+                <span
+                  key={i}
+                  className="inline-block"
+                  style={
+                    char === "."
+                      ? { color: ACCENT_VAR[brandAccentColor] }
+                      : undefined
+                  }
+                >
+                  {char}
+                </span>
+              ))}
+            </span>
+          </a>
+
+          {/* Navigation Links + Resume Action (Desktop) & Hand-Drawn Arrow Hamburger (Mobile) */}
+          <nav
+            aria-label="Primary navigation"
+            className="font-rubik flex items-center gap-5 sm:gap-8"
+          >
+            <ul className="hidden md:flex items-center gap-8">
+              {NAV_LINKS.map((item) => {
+                const isActive = activeHref === item.href;
+                return (
+                  <li key={item.href} className="nav-reveal-item opacity-0">
+                    <a
+                      href={item.href}
+                      aria-current={isActive ? "page" : undefined}
+                      onClick={(e) => handleNavClick(e, item.href)}
+                      className="text-sm font-medium tracking-tight text-foreground py-1 inline-flex items-center"
+                    >
+                      <TextSpiralWrap
+                        active={isActive}
+                        strokeColor={item.strokeColor}
+                        strokeWidth={1.8}
+                      >
+                        {item.label}
+                      </TextSpiralWrap>
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="nav-reveal-item opacity-0 hidden md:block">
+              <AppButton
+                href="/Resume.pdf"
+                target="_blank"
+                variant="primary"
+                size="sm"
+              >
+                Resume
+              </AppButton>
+            </div>
+
+            {/* Mobile Hand-Drawn SVG Arrows Menu Trigger */}
+            <div className="nav-reveal-item opacity-0 md:hidden">
+              <HandDrawnArrowMenuButton
+                isOpen={isMobileMenuOpen}
+                onToggle={() => setIsMobileMenuOpen((prev) => !prev)}
+              />
+            </div>
+          </nav>
+        </div>
+      </header>
+
+      <MobileNavPanel
+        isOpen={isMobileMenuOpen}
+        links={NAV_LINKS}
+        activeHref={activeHref}
+        onClose={() => setIsMobileMenuOpen(false)}
+        onSelectLink={handleNavClick}
+      />
+    </>
   );
 });
 

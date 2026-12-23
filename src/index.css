@@ -727,6 +727,56 @@ body {
 }
 
 /* ==========================================================================
+ * Hand-Drawn Mobile Navigation Drawer Tokens (CSS Variables-Driven)
+ * ========================================================================== */
+.mobile-nav-backdrop {
+  background-color: color-mix(
+    in srgb,
+    var(--color-foreground) 20%,
+    transparent
+  );
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+
+.mobile-nav-panel {
+  background-color: color-mix(
+    in srgb,
+    var(--color-bg-light) 94%,
+    var(--color-card)
+  );
+  box-shadow:
+    0 28px 56px -22px color-mix(in srgb, var(--color-foreground) 22%, transparent),
+    0 6px 18px -6px color-mix(in srgb, var(--color-foreground) 10%, transparent);
+}
+
+.mobile-nav-link {
+  transition: background-color 0.2s ease;
+}
+
+.mobile-nav-link:hover,
+.mobile-nav-link:focus-visible {
+  background-color: color-mix(
+    in srgb,
+    var(--mobile-link-accent, var(--color-foreground)) 9%,
+    transparent
+  );
+  outline: none;
+}
+
+.mobile-nav-index {
+  color: var(--mobile-link-accent, var(--color-muted));
+}
+
+.mobile-nav-arrow {
+  color: color-mix(
+    in srgb,
+    var(--mobile-link-accent, var(--color-foreground)) 72%,
+    var(--color-foreground)
+  );
+}
+
+/* ==========================================================================
  * Directional Ripple Button Architecture (CSS Variables-Driven)
  * ========================================================================== */
 .app-btn {
