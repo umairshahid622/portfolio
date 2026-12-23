@@ -7,12 +7,11 @@ gsap.registerPlugin(ScrollTrigger);
 /**
  * Standalone pinned scroll GSAP timeline for the 5-card Skills Deck transition.
  *
- * Choreography (matching the 5 storyboard frames):
- * - Frame 1: Card 1 lands centered at a gentle organic tilt.
- * - Frames 2–4: Cards 2, 3, 4, and 5 deal rapidly upward onto the deck from below
- *   with live vertical (Y-axis) motion blur while in flight, forming a tight 5-card stack.
- * - Frame 5: After a crisp beat on the full stack, all 5 cards fan out smoothly into
- *   a sweeping horizontal rainbow arc across the page container.
+ * Architecture (zero transform conflicts):
+ * - Inner [data-skills-deck-card] owns real-time elastic spring dealing & cushioned
+ *   stack recoil as each card slaps onto the deck (never sluggish when scrolling slowly).
+ * - Outer [data-skills-fan-wrap] owns the scrubbed Frame 5 fan-out into the curved
+ *   horizontal rainbow arc across the page container.
  */
 export function createSkillsDeckTimeline(
   scopeEl: HTMLElement
@@ -21,11 +20,16 @@ export function createSkillsDeckTimeline(
     "[data-skills-deck-section]"
   );
   const stage = scopeEl.querySelector<HTMLElement>("[data-skills-deck-stage]");
+  const fanWraps = Array.from(
+    scopeEl.querySelectorAll<HTMLElement>("[data-skills-fan-wrap]")
+  );
   const cards = Array.from(
     scopeEl.querySelectorAll<HTMLElement>("[data-skills-deck-card]")
   );
 
-  if (!section || !stage || cards.length === 0) return;
+  if (!section || !stage || cards.length === 0 || fanWraps.length !== cards.length) {
+    return;
+  }
 
   const blurNodes = cards.map((_, idx) =>
     scopeEl.querySelector<SVGFEGaussianBlurElement>(
@@ -42,28 +46,35 @@ export function createSkillsDeckTimeline(
     rotation: Number(card.dataset.stackRotate) || 0,
   });
 
-  // Compute responsive fan-out poses that fit comfortably within the max-w-7xl container
-  const getFanPose = (index: number) => {
+  // Compute responsive fan-out poses that compensate for each card's subtle stack offset
+  const getFanDeltaPose = (index: number) => {
     const k = index - mid; // -2, -1, 0, +1, +2
     const stageWidth = stage.clientWidth || window.innerWidth;
-    const cardWidth = cards[0]?.offsetWidth || 260;
+    const cardWidth = cards[0]?.offsetWidth || 258;
 
-    // Fit all 5 rotated fanned cards cleanly inside the page container margins
     const usableWidth = Math.max(320, stageWidth - 190);
     const maxStep = (usableWidth - cardWidth) / Math.max(1, count - 1);
     const stepX = Math.min(maxStep, cardWidth * 0.74);
 
-    const x = k * stepX;
-    // Gentle parabolic arch: center card sits slightly higher, outer cards curve softly downward
-    const y = k * k * 11 - 10;
-    const rotation = k * 7;
+    const stackPose = getStackPose(cards[index]);
+    const targetX = k * stepX;
+    const targetY = k * k * 11 - 10;
+    const targetRotation = k * 7;
 
-    return { x, y, rotation };
+    return {
+      x: targetX - stackPose.x,
+      y: targetY - stackPose.y,
+      rotation: targetRotation - stackPose.rotation,
+    };
   };
 
-  const getDealStartY = () => Math.round(window.innerHeight * 0.78);
+  const getDealStartY = () => Math.round(window.innerHeight * 0.74);
 
-  // Initial state: Card 0 sits tilted in center (Frame 1); Cards 1..4 wait below the viewport
+  // Initial states
+  fanWraps.forEach((wrap) => {
+    gsap.set(wrap, { x: 0, y: 0, rotation: 0, scale: 1 });
+  });
+
   cards.forEach((card, idx) => {
     const stackPose = getStackPose(card);
     if (idx === 0) {
@@ -71,19 +82,138 @@ export function createSkillsDeckTimeline(
         x: stackPose.x,
         y: stackPose.y,
         rotation: stackPose.rotation,
-        scale: 1,
+        scaleX: 1,
+        scaleY: 1,
         opacity: 1,
+        transformOrigin: "center center",
       });
     } else {
       gsap.set(card, {
-        x: stackPose.x * 1.4,
+        x: stackPose.x * 1.6,
         y: getDealStartY(),
-        rotation: stackPose.rotation * 2.2,
-        scale: 0.94,
+        rotation: stackPose.rotation * 2.8,
+        scaleX: 0.9,
+        scaleY: 1.08,
         opacity: 0,
+        transformOrigin: "center center",
       });
     }
   });
+
+  const dealt = cards.map((_, idx) => idx === 0);
+
+  // Real-time spring deal & cushioned recoil onto cards already in the stack
+  const dealCardIn = (idx: number) => {
+    const card = cards[idx];
+    const stackPose = getStackPose(card);
+
+    gsap.killTweensOf(card);
+
+    const dealTl = gsap.timeline();
+
+    // Crisp fast opacity so the card is immediately solid as it launches up
+    dealTl.to(
+      card,
+      {
+        opacity: 1,
+        duration: 0.14,
+        ease: "power2.out",
+      },
+      0
+    );
+
+    // Snappy spring flight up from below with natural overshoot past stackY and settle
+    dealTl.to(
+      card,
+      {
+        x: stackPose.x,
+        y: stackPose.y,
+        duration: 0.68,
+        ease: "back.out(1.55)",
+      },
+      0
+    );
+
+    // Elastic squash-and-stretch + rotational spring jiggle on impact
+    dealTl.to(
+      card,
+      {
+        scaleX: 1,
+        scaleY: 1,
+        duration: 0.82,
+        ease: "elastic.out(1.1, 0.48)",
+      },
+      0.06
+    );
+
+    dealTl.to(
+      card,
+      {
+        rotation: stackPose.rotation,
+        duration: 0.86,
+        ease: "elastic.out(1.25, 0.42)",
+      },
+      0.04
+    );
+
+    // Tactile spring cushion recoil on the cards underneath when this card lands
+    for (let j = 0; j < idx; j++) {
+      const below = cards[j];
+      const belowPose = getStackPose(below);
+      const depthScale = 1 - (idx - j) * 0.014;
+
+      gsap.fromTo(
+        below,
+        { y: belowPose.y + 7, scaleX: depthScale * 0.985, scaleY: depthScale * 0.985 },
+        {
+          y: belowPose.y,
+          scaleX: depthScale,
+          scaleY: depthScale,
+          duration: 0.58,
+          delay: 0.16,
+          ease: "elastic.out(1.05, 0.5)",
+          overwrite: "auto",
+        }
+      );
+    }
+  };
+
+  const retractCardOut = (idx: number) => {
+    const card = cards[idx];
+    const stackPose = getStackPose(card);
+
+    gsap.killTweensOf(card);
+    gsap.to(card, {
+      x: stackPose.x * 1.6,
+      y: getDealStartY(),
+      rotation: stackPose.rotation * 2.8,
+      scaleX: 0.9,
+      scaleY: 1.08,
+      opacity: 0,
+      duration: 0.34,
+      ease: "power2.in",
+    });
+
+    // Gently re-expand cards underneath as top card peels off
+    for (let j = 0; j < idx; j++) {
+      const below = cards[j];
+      const depthScale = 1 - (idx - 1 - j) * 0.014;
+      gsap.to(below, {
+        scaleX: depthScale,
+        scaleY: depthScale,
+        duration: 0.35,
+        ease: "back.out(1.5)",
+        overwrite: "auto",
+      });
+    }
+  };
+
+  // Scroll progress thresholds where Cards 2, 3, 4, 5 spring onto the stack
+  // Leaves 0.00->0.11 for Card 1 solo, 0.11->0.56 for stacking, 0.64->0.90 for fan-out
+  const dealThresholds = cards.map((_, idx) =>
+    idx === 0 ? 0 : 0.11 + (idx - 1) * 0.13
+  );
+  let lastFanRestored = false;
 
   const tl = gsap.timeline({
     scrollTrigger: {
@@ -91,89 +221,77 @@ export function createSkillsDeckTimeline(
       trigger: section,
       pin: section,
       start: "top top",
-      end: () => `+=${Math.round(window.innerHeight * 2.6)}`,
+      end: () => `+=${Math.round(window.innerHeight * 2.65)}`,
       scrub: 0.65,
       anticipatePin: 1,
       invalidateOnRefresh: true,
+      onUpdate: (self) => {
+        const p = self.progress;
+
+        for (let i = 1; i < count; i++) {
+          const threshold = dealThresholds[i];
+          if (p >= threshold && !dealt[i]) {
+            dealt[i] = true;
+            dealCardIn(i);
+          } else if (p < threshold - 0.025 && dealt[i]) {
+            dealt[i] = false;
+            retractCardOut(i);
+          }
+        }
+
+        // Restore full 1.0 scale on all stacked cards as fan-out begins
+        const isFanning = p >= 0.62;
+        if (isFanning && !lastFanRestored) {
+          lastFanRestored = true;
+          cards.forEach((card) => {
+            gsap.to(card, {
+              scaleX: 1,
+              scaleY: 1,
+              duration: 0.35,
+              ease: "back.out(1.4)",
+              overwrite: "auto",
+            });
+          });
+        } else if (!isFanning && lastFanRestored) {
+          lastFanRestored = false;
+          cards.forEach((card, idx) => {
+            if (!dealt[idx]) return;
+            const depthScale = 1 - (count - 1 - idx) * 0.014;
+            gsap.to(card, {
+              scaleX: depthScale,
+              scaleY: depthScale,
+              duration: 0.25,
+              ease: "power2.out",
+              overwrite: "auto",
+            });
+          });
+        }
+      },
     },
   });
 
-  // Frame 1 hold: show Card 1 solo before dealing begins
-  let cursor = 0.22;
-  tl.to({}, { duration: cursor }, 0);
+  // 0.00 -> 0.64: Stacking phase (real-time springs driven cleanly by onUpdate thresholds)
+  tl.to({}, { duration: 0.64 }, 0);
 
-  // Frames 2 -> 4: Deal cards 2..5 rapidly onto the stack from below
-  const dealDur = 0.44;
-  const dealStep = 0.34;
-
-  for (let i = 1; i < count; i++) {
-    const card = cards[i];
-    const stackPose = getStackPose(card);
-
-    tl.fromTo(
-      card,
-      {
-        x: stackPose.x * 1.4,
-        y: () => getDealStartY(),
-        rotation: stackPose.rotation * 2.2,
-        scale: 0.94,
-        opacity: 0,
-      },
-      {
-        x: stackPose.x,
-        y: stackPose.y,
-        rotation: stackPose.rotation,
-        scale: 1,
-        opacity: 1,
-        duration: dealDur,
-        ease: "power3.out",
-      },
-      cursor
-    );
-
-    // Subtle settle compression on cards already beneath the newly slapped card
-    if (i > 0) {
-      const beneath = cards.slice(0, i);
-      tl.to(
-        beneath,
-        {
-          scale: (idx) => 1 - (i - idx) * 0.014,
-          duration: 0.2,
-          ease: "power2.out",
-        },
-        cursor + dealDur * 0.55
-      );
-    }
-
-    cursor += dealStep;
-  }
-
-  // Frame 4 hold: crisp pause showing the completed tight 5-card stack
-  const stackCompleteAt = cursor + (dealDur - dealStep);
-  const fanStartAt = stackCompleteAt + 0.3;
-  tl.to({}, { duration: 0.3 }, stackCompleteAt);
-
-  // Frame 5: Fan all 5 cards smoothly out into the sweeping horizontal arc
-  const fanDur = 0.82;
-  cards.forEach((card, idx) => {
+  // 0.64 -> 0.90: Frame 5 smooth fan-out into the sweeping rainbow arc
+  fanWraps.forEach((wrap, idx) => {
     tl.to(
-      card,
+      wrap,
       {
-        x: () => getFanPose(idx).x,
-        y: () => getFanPose(idx).y,
-        rotation: () => getFanPose(idx).rotation,
-        scale: 1,
-        duration: fanDur,
+        x: () => getFanDeltaPose(idx).x,
+        y: () => getFanDeltaPose(idx).y,
+        rotation: () => getFanDeltaPose(idx).rotation,
+        duration: 0.26,
         ease: "expo.inOut",
       },
-      fanStartAt
+      0.64
     );
   });
 
-  // Final hold on the fanned 5-card arc before releasing to #experience
-  tl.to({}, { duration: 0.45 }, fanStartAt + fanDur);
+  // 0.90 -> 1.00: Brief hold on the full fanned 5-card arc before releasing to #experience
+  tl.to({}, { duration: 0.1 }, 0.9);
 
-  // Live velocity-driven motion blur (vertical while dealing up, horizontal while fanning)
+  // Live velocity-driven motion blur (vertical shutter streak while springing onto stack)
   const lastX = cards.map((c) => Number(gsap.getProperty(c, "x")) || 0);
   const lastY = cards.map((c) => Number(gsap.getProperty(c, "y")) || 0);
   const curBlurX = cards.map(() => 0);
@@ -185,8 +303,13 @@ export function createSkillsDeckTimeline(
       const node = blurNodes[idx];
       if (!node) return;
 
-      const nowX = Number(gsap.getProperty(card, "x")) || 0;
-      const nowY = Number(gsap.getProperty(card, "y")) || 0;
+      const wrap = fanWraps[idx];
+      const nowX =
+        (Number(gsap.getProperty(card, "x")) || 0) +
+        (Number(gsap.getProperty(wrap, "x")) || 0);
+      const nowY =
+        (Number(gsap.getProperty(card, "y")) || 0) +
+        (Number(gsap.getProperty(wrap, "y")) || 0);
       const op = Number(gsap.getProperty(card, "opacity")) || 0;
 
       const dx = op > 0.05 ? Math.abs(nowX - lastX[idx]) : 0;
@@ -197,8 +320,8 @@ export function createSkillsDeckTimeline(
       const targetX = gsap.utils.clamp(0, 7, Math.max(0, dx - 3) * 0.2);
       const targetY = gsap.utils.clamp(0, 14, Math.max(0, dy - 3.5) * 0.34);
 
-      curBlurX[idx] += (targetX - curBlurX[idx]) * 0.3;
-      curBlurY[idx] += (targetY - curBlurY[idx]) * 0.3;
+      curBlurX[idx] += (targetX - curBlurX[idx]) * 0.32;
+      curBlurY[idx] += (targetY - curBlurY[idx]) * 0.32;
 
       if (
         curBlurX[idx] < 0.16 &&
@@ -233,6 +356,7 @@ export function createSkillsDeckTimeline(
     cleanup: () => {
       gsap.ticker.remove(updateDeckBlur);
       cards.forEach((card, idx) => {
+        gsap.killTweensOf(card);
         card.style.filter = "";
         blurNodes[idx]?.setAttribute("stdDeviation", "0 0");
       });
@@ -245,6 +369,9 @@ export function createSkillsDeckTimeline(
  */
 export function applySkillsDeckReducedMotion(scopeEl: HTMLElement): void {
   const stage = scopeEl.querySelector<HTMLElement>("[data-skills-deck-stage]");
+  const fanWraps = Array.from(
+    scopeEl.querySelectorAll<HTMLElement>("[data-skills-fan-wrap]")
+  );
   const cards = Array.from(
     scopeEl.querySelectorAll<HTMLElement>("[data-skills-deck-card]")
   );
@@ -253,7 +380,7 @@ export function applySkillsDeckReducedMotion(scopeEl: HTMLElement): void {
   const count = cards.length;
   const mid = (count - 1) / 2;
   const stageWidth = stage.clientWidth || window.innerWidth;
-  const cardWidth = cards[0]?.offsetWidth || 260;
+  const cardWidth = cards[0]?.offsetWidth || 258;
   const usableWidth = Math.max(320, stageWidth - 190);
   const stepX = Math.min(
     (usableWidth - cardWidth) / Math.max(1, count - 1),
@@ -263,12 +390,14 @@ export function applySkillsDeckReducedMotion(scopeEl: HTMLElement): void {
   cards.forEach((card, idx) => {
     const k = idx - mid;
     card.style.filter = "";
-    gsap.set(card, {
-      x: k * stepX,
-      y: k * k * 11 - 10,
-      rotation: k * 7,
-      scale: 1,
-      opacity: 1,
-    });
+    gsap.set(card, { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, opacity: 1 });
+    if (fanWraps[idx]) {
+      gsap.set(fanWraps[idx], {
+        x: k * stepX,
+        y: k * k * 11 - 10,
+        rotation: k * 7,
+        scale: 1,
+      });
+    }
   });
 }

@@ -3,44 +3,62 @@ import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
 
 interface SkillDeckSlot {
   id: string;
+  eyebrow: string;
+  title: string;
+  meta: string;
   accent: AccentColor;
   stackRotate: number;
   stackOffsetX: number;
   stackOffsetY: number;
 }
 
-// 5 empty collector-card slots matching our 5-color Resume palette
+// 5 collector-card slots matching our 5-color Resume palette and skill categories
 const SKILL_DECK_SLOTS: readonly SkillDeckSlot[] = [
   {
-    id: "slot-1",
+    id: "core-tech-stack",
+    eyebrow: "01 · PRIMARY",
+    title: "Core Tech Stack",
+    meta: "9 technologies",
     accent: "green",
     stackRotate: -2.8,
     stackOffsetX: -8,
     stackOffsetY: 3,
   },
   {
-    id: "slot-2",
+    id: "frontend-web",
+    eyebrow: "02 · INTERFACE",
+    title: "Frontend & Web",
+    meta: "15 technologies",
     accent: "blue",
     stackRotate: 2.1,
     stackOffsetX: 6,
     stackOffsetY: -2,
   },
   {
-    id: "slot-3",
+    id: "mobile-state",
+    eyebrow: "03 · CROSS-PLATFORM",
+    title: "Mobile & State",
+    meta: "10 technologies",
     accent: "purple",
     stackRotate: -1.6,
     stackOffsetX: -5,
     stackOffsetY: 1,
   },
   {
-    id: "slot-4",
+    id: "backend-dbs",
+    eyebrow: "04 · ARCHITECTURE",
+    title: "Backend & DBs",
+    meta: "11 technologies",
     accent: "orange",
     stackRotate: 1.9,
     stackOffsetX: 5,
     stackOffsetY: -1,
   },
   {
-    id: "slot-5",
+    id: "quality-cloud",
+    eyebrow: "05 · DELIVERY",
+    title: "Quality & Cloud",
+    meta: "12 technologies",
     accent: "pink",
     stackRotate: -0.6,
     stackOffsetX: 0,
@@ -99,37 +117,57 @@ export default function SkillsSection() {
       >
         <div className="relative flex items-center justify-center w-[212px] sm:w-[240px] md:w-[258px] h-[290px] sm:h-[328px] md:h-[352px]">
           {SKILL_DECK_SLOTS.map((slot, idx) => (
-            <article
+            <div
               key={slot.id}
-              data-skills-deck-card
+              data-skills-fan-wrap
               data-card-index={idx}
-              data-stack-rotate={slot.stackRotate}
-              data-stack-x={slot.stackOffsetX}
-              data-stack-y={slot.stackOffsetY}
-              aria-label={`Skill card ${idx + 1}`}
-              style={
-                {
-                  "--card-accent": ACCENT_VAR[slot.accent],
-                  zIndex: idx + 1,
-                } as CSSProperties
-              }
-              className="skills-deck-card absolute inset-0 rounded-[22px] border p-3.5 flex flex-col justify-between select-none will-change-transform"
+              style={{ zIndex: idx + 1 }}
+              className="absolute inset-0 will-change-transform"
             >
-              {/* Top Pastel-Tinted Visual Preview Slot (empty for now) */}
-              <div className="skills-deck-stage w-full flex-[1.55] rounded-[14px]" />
+              <article
+                data-skills-deck-card
+                data-card-index={idx}
+                data-stack-rotate={slot.stackRotate}
+                data-stack-x={slot.stackOffsetX}
+                data-stack-y={slot.stackOffsetY}
+                aria-label={slot.title}
+                style={
+                  {
+                    "--card-accent": ACCENT_VAR[slot.accent],
+                  } as CSSProperties
+                }
+                className="skills-deck-card w-full h-full rounded-[22px] border p-3.5 flex flex-col justify-between select-none will-change-transform"
+              >
+                {/* Top Pastel-Tinted Visual Preview Slot (empty for now) */}
+                <div className="skills-deck-stage w-full flex-[1.55] rounded-[14px]" />
 
-              {/* Bottom White Footer Structure (empty text area + signature 3-dot swatch) */}
-              <div className="flex-1 pt-4 px-1.5 pb-1 flex flex-col justify-end">
-                <div
-                  aria-hidden="true"
-                  className="flex items-center -space-x-1"
-                >
-                  <span className="skills-deck-swatch-1 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
-                  <span className="skills-deck-swatch-2 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
-                  <span className="skills-deck-swatch-3 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
+                {/* Bottom White Footer (eyebrow, category name, swatch dots + count) */}
+                <div className="flex-1 pt-3.5 px-1.5 pb-1 flex flex-col justify-between">
+                  <div>
+                    <p className="font-body text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.11em] text-muted leading-none">
+                      {slot.eyebrow}
+                    </p>
+                    <h3 className="font-rubik font-bold text-lg sm:text-[1.22rem] tracking-[-0.025em] leading-snug text-foreground mt-1.5">
+                      {slot.title}
+                    </h3>
+                  </div>
+
+                  <div className="flex items-center gap-2.5 pt-2">
+                    <div
+                      aria-hidden="true"
+                      className="flex items-center -space-x-1 shrink-0"
+                    >
+                      <span className="skills-deck-swatch-1 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
+                      <span className="skills-deck-swatch-2 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
+                      <span className="skills-deck-swatch-3 inline-block w-3.5 h-3.5 rounded-full ring-2 ring-card" />
+                    </div>
+                    <span className="font-body text-[11px] font-semibold text-muted leading-none truncate">
+                      {slot.meta}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </article>
+              </article>
+            </div>
           ))}
         </div>
       </div>
