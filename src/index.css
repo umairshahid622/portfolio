@@ -477,6 +477,157 @@ body {
 }
 
 /* ==========================================================================
+ * Contact Section Editorial Card & Form Tokens (CSS Variables-Driven)
+ * ========================================================================== */
+.contact-channel-card {
+  background-color: var(--color-card);
+  border-color: color-mix(
+    in srgb,
+    var(--contact-accent, var(--color-card-border)) 22%,
+    var(--color-card-border)
+  );
+  box-shadow:
+    0 14px 32px -18px
+      color-mix(
+        in srgb,
+        var(--contact-accent, var(--color-foreground)) 16%,
+        color-mix(in srgb, var(--color-foreground) 12%, transparent)
+      ),
+    0 2px 8px -3px color-mix(in srgb, var(--color-foreground) 6%, transparent);
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease,
+    box-shadow 0.24s ease;
+}
+
+.contact-channel-card:hover,
+.contact-channel-card:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(
+    in srgb,
+    var(--contact-accent, var(--color-foreground)) 58%,
+    var(--color-card-border)
+  );
+  box-shadow:
+    0 18px 36px -16px
+      color-mix(
+        in srgb,
+        var(--contact-accent, var(--color-foreground)) 26%,
+        color-mix(in srgb, var(--color-foreground) 14%, transparent)
+      ),
+    0 4px 12px -4px color-mix(in srgb, var(--color-foreground) 8%, transparent);
+}
+
+.contact-channel-icon {
+  background-color: color-mix(
+    in srgb,
+    var(--contact-accent, var(--color-pink)) 12%,
+    var(--color-card)
+  );
+  border-color: color-mix(
+    in srgb,
+    var(--contact-accent, var(--color-pink)) 26%,
+    transparent
+  );
+  color: var(--contact-accent, var(--color-pink));
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.contact-channel-card:hover .contact-channel-icon,
+.contact-channel-card:focus-visible .contact-channel-icon {
+  background-color: var(--contact-accent, var(--color-pink));
+  border-color: var(--contact-accent, var(--color-pink));
+  color: var(--color-card);
+}
+
+.contact-channel-eyebrow {
+  color: color-mix(
+    in srgb,
+    var(--contact-accent, var(--color-pink)) 86%,
+    var(--color-foreground)
+  );
+}
+
+.contact-channel-arrow {
+  color: var(--contact-accent, var(--color-pink));
+}
+
+.contact-whatsapp-icon {
+  display: inline-block;
+  background-color: currentColor;
+  -webkit-mask-image: url("/icons/whatsapp.svg");
+  mask-image: url("/icons/whatsapp.svg");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+}
+
+.contact-form-card {
+  background-color: var(--color-card);
+  border-color: color-mix(
+    in srgb,
+    var(--color-pink) 20%,
+    var(--color-card-border)
+  );
+  box-shadow:
+    0 24px 52px -22px
+      color-mix(
+        in srgb,
+        var(--color-pink) 14%,
+        color-mix(in srgb, var(--color-foreground) 14%, transparent)
+      ),
+    0 4px 14px -4px color-mix(in srgb, var(--color-foreground) 6%, transparent);
+}
+
+.contact-field {
+  background-color: color-mix(
+    in srgb,
+    var(--color-background) 55%,
+    var(--color-card)
+  );
+  border-color: var(--color-card-border);
+  color: var(--color-foreground);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.contact-field::placeholder {
+  color: color-mix(in srgb, var(--color-muted) 80%, transparent);
+}
+
+.contact-field:focus {
+  outline: none;
+  background-color: var(--color-card);
+  border-color: var(--color-pink);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-pink) 14%, transparent);
+}
+
+.contact-field[aria-invalid="true"] {
+  border-color: var(--color-orange);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--color-orange) 14%, transparent);
+}
+
+.contact-alert-error {
+  background-color: color-mix(in srgb, var(--color-orange) 10%, var(--color-card));
+  border-color: color-mix(in srgb, var(--color-orange) 34%, transparent);
+}
+
+.contact-success-badge {
+  background-color: color-mix(in srgb, var(--color-green) 14%, var(--color-card));
+  border-color: color-mix(in srgb, var(--color-green) 32%, transparent);
+  color: var(--color-green);
+}
+
+/* ==========================================================================
  * Directional Ripple Button Architecture (CSS Variables-Driven)
  * ========================================================================== */
 .app-btn {

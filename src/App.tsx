@@ -27,6 +27,10 @@ import {
   applyProjectsReducedMotion,
   createProjectsTimeline,
 } from "./timelines/projectsTimeline";
+import {
+  applyContactReducedMotion,
+  createContactTimeline,
+} from "./timelines/contactTimeline";
 import type { AccentColor } from "./components/LetterRevealHeading";
 
 const HERO_ACCENT: AccentColor = "pink";
@@ -77,7 +81,12 @@ export default function App() {
         >
           <Projects />
         </SectionTimeline>
-        <Contact />
+        <SectionTimeline
+          timeline={createContactTimeline}
+          onReducedMotion={applyContactReducedMotion}
+        >
+          <Contact />
+        </SectionTimeline>
       </main>
     </div>
   );
