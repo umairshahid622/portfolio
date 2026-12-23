@@ -694,19 +694,6 @@ body {
     0 4px 14px -4px color-mix(in srgb, var(--color-foreground) 6%, transparent);
 }
 
-.contact-form-slot {
-  border-color: color-mix(
-    in srgb,
-    var(--color-pink) 30%,
-    var(--color-card-border)
-  );
-  background-color: color-mix(
-    in srgb,
-    var(--color-pink) 4%,
-    transparent
-  );
-}
-
 .contact-ripple-ring {
   border-color: var(--color-pink);
   box-shadow:

@@ -349,13 +349,6 @@ export default function Contact() {
 
           {/* Right Column (50%): Slamming Message Form Card + Full-Viewport Impact Ripple & 5-Color Telephone Burst */}
           <div className="relative w-full">
-            {/* Subtle Dashed Landing Footprint Visible Before Slam Impact */}
-            <div
-              aria-hidden="true"
-              data-contact-form-slot
-              className="contact-form-slot pointer-events-none absolute inset-0 rounded-2xl border-2 border-dashed"
-            />
-
             {/* Impact FX Layer Centered on Form Card (Shockwave Ripple + 5-Color Telephone SVG Burst) */}
             <div
               aria-hidden="true"

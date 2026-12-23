@@ -25,9 +25,6 @@ export function createContactTimeline(
   const formCard = scopeEl.querySelector<HTMLElement>(
     "[data-contact-form-card]"
   );
-  const formSlot = scopeEl.querySelector<HTMLElement>(
-    "[data-contact-form-slot]"
-  );
   const ripplePrimary = scopeEl.querySelector<HTMLElement>(
     "[data-contact-ripple-primary]"
   );
@@ -48,9 +45,6 @@ export function createContactTimeline(
   );
 
   // Initial pre-slam states
-  if (formSlot) {
-    gsap.set(formSlot, { opacity: 0.75 });
-  }
   if (formCard) {
     gsap.set(formCard, {
       opacity: 0,
@@ -134,18 +128,6 @@ export function createContactTimeline(
         clearProps: "filter",
       },
       impactAt
-    );
-  }
-
-  if (formSlot) {
-    tl.to(
-      formSlot,
-      {
-        opacity: 0,
-        duration: 0.16,
-        ease: "power2.out",
-      },
-      impactAt - 0.04
     );
   }
 
@@ -325,7 +307,7 @@ export function applyContactReducedMotion(scopeEl: HTMLElement): void {
   );
   gsap.set(
     scopeEl.querySelectorAll(
-      "[data-contact-form-slot], [data-contact-ripple-primary], [data-contact-ripple-echo], [data-contact-burst-phone]"
+      "[data-contact-ripple-primary], [data-contact-ripple-echo], [data-contact-burst-phone]"
     ),
     { opacity: 0 }
   );

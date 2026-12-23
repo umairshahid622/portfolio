@@ -33,21 +33,30 @@ export default function FocusBorderOverlay({
   const glowRectRef = useRef<SVGRectElement>(null);
   const auraRectRef = useRef<SVGRectElement>(null);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
-  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [size, setSize] = useState({ width: 0, height: 0, radiusPx: radius });
 
-  // Measure exact container box so rounded corners never stretch
+  // Measure exact unscaled CSS layout box & computed border-radius (immune to parent GSAP scale)
   useEffect(() => {
     const el = hostRef.current;
     if (!el) return;
 
     const update = () => {
-      const rect = el.getBoundingClientRect();
-      const width = Math.round(rect.width * 10) / 10;
-      const height = Math.round(rect.height * 10) / 10;
+      const width = el.offsetWidth;
+      const height = el.offsetHeight;
+      const computedRadius = el.parentElement
+        ? parseFloat(getComputedStyle(el.parentElement).borderTopLeftRadius)
+        : NaN;
+      const radiusPx =
+        Number.isFinite(computedRadius) && computedRadius > 0
+          ? computedRadius
+          : radius;
+
       setSize((prev) =>
-        prev.width === width && prev.height === height
+        prev.width === width &&
+        prev.height === height &&
+        prev.radiusPx === radiusPx
           ? prev
-          : { width, height }
+          : { width, height, radiusPx }
       );
     };
 
@@ -55,7 +64,7 @@ export default function FocusBorderOverlay({
     const observer = new ResizeObserver(update);
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [radius]);
 
   // Drive corner-to-corner draw -> merge -> glow bloom with GSAP
   useEffect(() => {
@@ -190,9 +199,9 @@ export default function FocusBorderOverlay({
     return () => {
       tlRef.current?.kill();
     };
-  }, [active, size.width, size.height]);
+  }, [active, size.width, size.height, size.radiusPx]);
 
-  const { width: w, height: h } = size;
+  const { width: w, height: h, radiusPx } = size;
   const hasBox = w > strokeWidth * 2 && h > strokeWidth * 2;
 
   let branches: string[] = [];
@@ -204,7 +213,7 @@ export default function FocusBorderOverlay({
     const y0 = o;
     const x1 = w - o;
     const y1 = h - o;
-    r = Math.max(2, Math.min(radius - o, (w - strokeWidth) / 2, (h - strokeWidth) / 2));
+    r = Math.max(2, Math.min(radiusPx - o, (w - strokeWidth) / 2, (h - strokeWidth) / 2));
     const insetCorner = r * (1 - Math.SQRT1_2);
 
     const trX = x1 - insetCorner;
