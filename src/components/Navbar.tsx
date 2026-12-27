@@ -193,7 +193,10 @@ const Navbar = forwardRef<NavbarHandle, NavbarProps>(function Navbar(
         const top = rect.top + scrollY;
         const bottom = top + rect.height;
 
-        if (probeY >= top && probeY < bottom) {
+        // #about is pulled flush against #home's exit (-100vh), so wait until
+        // the viewport actually reaches #about's top edge before flipping active
+        const startProbe = id === "about" ? scrollY + 8 : probeY;
+        if (startProbe >= top && probeY < bottom) {
           matchedId = id;
           break;
         }

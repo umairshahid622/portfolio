@@ -188,6 +188,7 @@ export function createAboutTimeline(
   recomputeMetrics();
 
   // Set initial resting states before scrolling through #about
+  gsap.set(section, { autoAlpha: 0 });
   gsap.set(titleStage, {
     x: cachedMetrics.initialCenterAboutX,
     y: 0,
@@ -251,20 +252,39 @@ export function createAboutTimeline(
     0
   );
 
-  ScrollTrigger.create({
+  const entryTrigger = ScrollTrigger.create({
     id: "about-entry-reveal",
     trigger: section,
     start: "top 2%",
     onEnter: () => {
+      gsap.set(section, { autoAlpha: 1 });
       entryTl.timeScale(1).play();
     },
     onEnterBack: () => {
+      gsap.set(section, { autoAlpha: 1 });
       entryTl.timeScale(1).play();
     },
     onLeaveBack: () => {
-      entryTl.timeScale(1.6).reverse();
+      // Hide instantly when scrolling back up into Home so ABOUT never peeks below the hero
+      entryTl.pause(0);
+      gsap.set(section, { autoAlpha: 0 });
+    },
+    onRefresh: (self) => {
+      // Keep #about visible if the page reloads already scrolled past its start
+      if (self.progress > 0 || self.isActive) {
+        gsap.set(section, { autoAlpha: 1 });
+        entryTl.progress(1);
+      } else {
+        entryTl.pause(0);
+        gsap.set(section, { autoAlpha: 0 });
+      }
     },
   });
+
+  if (entryTrigger.progress > 0 || entryTrigger.isActive) {
+    gsap.set(section, { autoAlpha: 1 });
+    entryTl.progress(1);
+  }
 
   // 2. Pinned Master Scroll Timeline for #about
   const tl = gsap.timeline({
@@ -572,6 +592,8 @@ export function createAboutTimeline(
  * Fallback for prefers-reduced-motion: keeps About Me title at top-left and full description visible.
  */
 export function applyAboutReducedMotion(scopeEl: HTMLElement): void {
+  const section = scopeEl.querySelector<HTMLElement>("[data-about-section]");
+  if (section) gsap.set(section, { autoAlpha: 1 });
   const titleStage = scopeEl.querySelector<HTMLElement>(
     "[data-about-title-stage]"
   );
