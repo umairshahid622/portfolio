@@ -65,19 +65,39 @@ export function createProjectsTimeline(
   const resetSlideHidden = (slide: HTMLElement) => {
     const meta = slide.querySelector("[data-slide-meta]");
     const title = slide.querySelector("[data-slide-title]");
+    const titleLines = slide.querySelectorAll("[data-slide-title-line]");
+    const trailingWords =
+      titleLines.length > 1
+        ? titleLines[1].querySelectorAll("[data-slide-title-word]")
+        : null;
+    const highlightBox = slide.querySelector("[data-highlight-box]");
+    const highlightLetters = slide.querySelectorAll("[data-highlight-letter]");
     const indexEl = slide.querySelector("[data-slide-index]");
     const tagline = slide.querySelector("[data-slide-tagline]");
     const ticker = slide.querySelector("[data-slide-ticker]");
     const rows = slide.querySelectorAll("[data-slide-row]");
     const rowBars = slide.querySelectorAll("[data-slide-row-bar]");
 
-    gsap.killTweensOf([slide, meta, title, indexEl, tagline, ticker]);
+    gsap.killTweensOf([slide, meta, title, highlightBox, indexEl, tagline, ticker]);
+    gsap.killTweensOf(titleLines);
+    if (trailingWords) gsap.killTweensOf(trailingWords);
+    gsap.killTweensOf(highlightLetters);
     gsap.killTweensOf(rows);
     gsap.killTweensOf(rowBars);
 
     gsap.set(slide, { autoAlpha: 0, pointerEvents: "none" });
     if (meta) gsap.set(meta, { opacity: 0, y: -12 });
     if (title) gsap.set(title, { opacity: 0, y: 44 });
+    if (titleLines.length > 0) gsap.set(titleLines, { opacity: 0, y: 26 });
+    if (trailingWords && trailingWords.length > 0) {
+      gsap.set(trailingWords, { opacity: 0, x: 38 });
+    }
+    if (highlightBox) {
+      gsap.set(highlightBox, { scaleX: 0, transformOrigin: "left center" });
+    }
+    if (highlightLetters.length > 0) {
+      gsap.set(highlightLetters, { opacity: 0, x: -10 });
+    }
     if (indexEl) gsap.set(indexEl, { opacity: 0, x: -72, scale: 0.92 });
     if (tagline) gsap.set(tagline, { opacity: 0, y: 14 });
     if (ticker) {
@@ -92,6 +112,9 @@ export function createProjectsTimeline(
   const buildSlideRevealTl = (slide: HTMLElement): gsap.core.Timeline => {
     const meta = slide.querySelector("[data-slide-meta]");
     const title = slide.querySelector("[data-slide-title]");
+    const titleLines = slide.querySelectorAll("[data-slide-title-line]");
+    const highlightBox = slide.querySelector("[data-highlight-box]");
+    const highlightLetters = slide.querySelectorAll("[data-highlight-letter]");
     const indexEl = slide.querySelector("[data-slide-index]");
     const tagline = slide.querySelector("[data-slide-tagline]");
     const ticker = slide.querySelector("[data-slide-ticker]");
@@ -112,6 +135,58 @@ export function createProjectsTimeline(
         { opacity: 1, y: 0, duration: 0.42, ease: "expo.out" },
         0.04
       );
+    }
+    if (titleLines.length > 0) {
+      tl.to(
+        titleLines,
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.36,
+          stagger: 0.08,
+          ease: "power3.out",
+        },
+        0.04
+      );
+    }
+    // Iconic left-to-right stamp box reveal with sequential white letter reveal (e.g., [AI] in Project 02)
+    if (highlightBox) {
+      tl.set(highlightBox, { transformOrigin: "left center" }, 0.14);
+      tl.to(
+        highlightBox,
+        {
+          scaleX: 1,
+          duration: 0.4,
+          ease: "power3.inOut",
+        },
+        0.16
+      );
+    }
+    if (highlightLetters.length > 0) {
+      tl.to(
+        highlightLetters,
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.28,
+          stagger: 0.09,
+          ease: "power2.out",
+        },
+        0.26
+      );
+    }
+    // Slide trailing word ("EDUCATOR.") smoothly from slightly right as [AI] stamps into place
+    if (titleLines.length > 1) {
+      const trailingWords = titleLines[1].querySelectorAll(
+        "[data-slide-title-word]"
+      );
+      if (trailingWords.length > 0) {
+        tl.to(
+          trailingWords,
+          { x: 0, opacity: 1, duration: 0.46, ease: "power3.out" },
+          0.18
+        );
+      }
     }
     if (indexEl) {
       tl.to(
@@ -171,6 +246,8 @@ export function createProjectsTimeline(
   ): gsap.core.Timeline => {
     const meta = slide.querySelector("[data-slide-meta]");
     const title = slide.querySelector("[data-slide-title]");
+    const highlightBox = slide.querySelector("[data-highlight-box]");
+    const highlightLetters = slide.querySelectorAll("[data-highlight-letter]");
     const indexEl = slide.querySelector("[data-slide-index]");
     const tagline = slide.querySelector("[data-slide-tagline]");
     const ticker = slide.querySelector("[data-slide-ticker]");
@@ -180,6 +257,17 @@ export function createProjectsTimeline(
     const tl = gsap.timeline();
 
     tl.set(slide, { pointerEvents: "none" }, 0);
+    if (highlightLetters.length > 0) {
+      tl.to(
+        highlightLetters,
+        { opacity: 0, duration: 0.12, ease: "power2.in" },
+        0
+      );
+    }
+    if (highlightBox) {
+      tl.set(highlightBox, { transformOrigin: "right center" }, 0.02);
+      tl.to(highlightBox, { scaleX: 0, duration: 0.2, ease: "power2.in" }, 0.02);
+    }
     if (rows.length > 0) {
       tl.to(
         rows,
@@ -542,10 +630,13 @@ export function applyProjectsReducedMotion(scopeEl: HTMLElement): void {
     });
     gsap.set(
       slide.querySelectorAll(
-        "[data-slide-meta], [data-slide-title], [data-slide-index], [data-slide-tagline], [data-slide-row]"
+        "[data-slide-meta], [data-slide-title], [data-slide-title-line], [data-slide-title-word], [data-highlight-letter], [data-slide-index], [data-slide-tagline], [data-slide-row]"
       ),
       { opacity: isFirst ? 1 : 0, x: 0, y: 0, scale: 1 }
     );
+    gsap.set(slide.querySelectorAll("[data-highlight-box]"), {
+      scaleX: isFirst ? 1 : 0,
+    });
     gsap.set(slide.querySelectorAll("[data-slide-ticker]"), {
       scaleX: isFirst ? 1 : 0,
       opacity: isFirst ? 1 : 0,

@@ -5,6 +5,7 @@ export interface ProjectSlot {
   id: string;
   indexLabel: string;
   title: string;
+  titleLines?: readonly (readonly string[])[];
   highlightWord?: string;
   tagline: string;
   highlights: readonly string[];
@@ -21,7 +22,7 @@ export const PROJECT_SLOTS: readonly ProjectSlot[] = [
     title: "Perfumora",
     tagline: "3D Full-Stack E-Commerce Platform",
     liveUrl: "https://perfumora-fragnance.vercel.app/",
-    liveLabel: "perfumora-fragnance.vercel.app",
+    liveLabel: "Demo",
     highlights: [
       "Created a full-stack e-commerce platform with a 3D WebGL bottle customizer using React Three Fiber, GSAP, custom glass shaders, and procedural Web Audio.",
       "Built a multi-app repository with a Next.js storefront and Vite admin portal sharing a Supabase PostgreSQL backend, Resend receipts, and background removal.",
@@ -42,6 +43,7 @@ export const PROJECT_SLOTS: readonly ProjectSlot[] = [
     id: "personal-ai-educator",
     indexLabel: "02",
     title: "Personal AI Educator",
+    titleLines: [["Personal"], ["AI", "Educator."]],
     highlightWord: "AI",
     tagline: "AI Learning Platform · Final Year Project",
     highlights: [
@@ -201,28 +203,86 @@ export default function Projects() {
                   <div className="min-w-0 flex-1 overflow-hidden pb-1">
                     <h2
                       data-slide-title
-                      className="font-rubik font-black uppercase text-[clamp(2.25rem,6.4vw,5.4rem)] tracking-[-0.02em] leading-[0.98] text-foreground flex flex-wrap items-baseline gap-x-[0.24em] gap-y-[0.1em] will-change-transform"
+                      aria-label={`${project.title}.`}
+                      className="font-rubik font-black uppercase text-[clamp(2.25rem,6.4vw,5.4rem)] tracking-[-0.02em] leading-[1.02] text-foreground will-change-transform"
                     >
-                      {hasHighlightWord ? (
-                        words.map((word, wordIdx) => {
-                          const isHighlighted =
-                            word.toLowerCase() ===
-                            project.highlightWord?.toLowerCase();
-                          const isLast = wordIdx === words.length - 1;
-                          return (
+                      {project.titleLines ? (
+                        <span className="flex flex-col gap-y-[0.06em]">
+                          {project.titleLines.map((lineWords, lineIdx) => (
                             <span
-                              key={`${word}-${wordIdx}`}
-                              className={
-                                isHighlighted
-                                  ? "projects-accent-bg inline-block px-[0.2em] py-[0.02em] rounded-[2px] leading-[1.02]"
-                                  : "inline-block"
-                              }
+                              key={lineIdx}
+                              data-slide-title-line
+                              className="flex flex-wrap items-center gap-x-[0.26em] will-change-transform"
                             >
-                              {word}
-                              {isLast ? "." : ""}
+                              {lineWords.map((word, wordIdx) => {
+                                const isHighlighted =
+                                  Boolean(project.highlightWord) &&
+                                  word.toLowerCase() ===
+                                    project.highlightWord?.toLowerCase();
+
+                                if (isHighlighted) {
+                                  return (
+                                    <span
+                                      key={`${word}-${wordIdx}`}
+                                      className="relative inline-flex items-center px-[0.28em] py-[0.03em] leading-[1.04]"
+                                    >
+                                      {/* Solid Accent Stamp Box Expanding Left -> Right */}
+                                      <span
+                                        aria-hidden="true"
+                                        data-highlight-box
+                                        className="projects-accent-bg absolute inset-0 rounded-[2px] origin-left will-change-transform"
+                                      />
+                                      {/* White Letters Revealing Sequentially Inside the Box */}
+                                      <span className="relative z-10 inline-flex items-baseline text-card">
+                                        {Array.from(word).map((ch, chIdx) => (
+                                          <span
+                                            key={chIdx}
+                                            data-highlight-letter
+                                            className="inline-block will-change-transform"
+                                          >
+                                            {ch}
+                                          </span>
+                                        ))}
+                                      </span>
+                                    </span>
+                                  );
+                                }
+
+                                return (
+                                  <span
+                                    key={`${word}-${wordIdx}`}
+                                    data-slide-title-word
+                                    className="inline-block will-change-transform"
+                                  >
+                                    {word}
+                                  </span>
+                                );
+                              })}
                             </span>
-                          );
-                        })
+                          ))}
+                        </span>
+                      ) : hasHighlightWord ? (
+                        <span className="flex flex-wrap items-baseline gap-x-[0.24em] gap-y-[0.1em]">
+                          {words.map((word, wordIdx) => {
+                            const isHighlighted =
+                              word.toLowerCase() ===
+                              project.highlightWord?.toLowerCase();
+                            const isLast = wordIdx === words.length - 1;
+                            return (
+                              <span
+                                key={`${word}-${wordIdx}`}
+                                className={
+                                  isHighlighted
+                                    ? "projects-accent-bg inline-block px-[0.2em] py-[0.02em] rounded-[2px] leading-[1.02]"
+                                    : "inline-block"
+                                }
+                              >
+                                {word}
+                                {isLast ? "." : ""}
+                              </span>
+                            );
+                          })}
+                        </span>
                       ) : project.liveUrl ? (
                         <a
                           href={project.liveUrl}
