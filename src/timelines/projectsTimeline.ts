@@ -5,17 +5,22 @@ import type { SectionTimelineResult } from "../components/SectionTimeline";
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Standalone pinned GSAP timeline for the kinetic editorial Projects section.
+ * Standalone pinned hybrid GSAP timeline for the Projects section:
  *
- * Storyboard choreography:
- * - Act 0: Sliced "PROJECTS" top/bottom halves slide inward from opposite sides,
- *          lock flush, a sharp purple horizontal cut line draws across, splits the
- *          word vertically apart out of view, then retracts cleanly.
- * - Act 1–3: Each project (01 Perfumora, 02 Personal AI Educator, 03 Smart Diet App)
- *            enters sequentially with top meta bar, headline reveal, oversized accent
- *            index gliding to the right edge, uppercase tagline, full-bleed dark
- *            marquee ticker shooting across from the left, and numbered highlight
- *            rows wiping in below.
+ * - Act 0 (0.00 -> 0.28, SCRUBBED WITH SCROLL):
+ *   Top & bottom halves of "PROJECTS" slide together in sync with scroll,
+ *   the purple razor cut line draws horizontally across, and both halves slice
+ *   vertically apart off-screen as the user keeps scrolling.
+ *
+ * - Acts 1–3 (0.28 -> 1.00, SNAP SCROLLING + REAL-TIME REVEALS):
+ *   Once the sliced intro clears and Project 01 reveals, switching between
+ *   01 Perfumora, 02 Personal AI Educator, and 03 Smart Diet App snaps cleanly
+ *   one project per wheel flick (using instant-behavior GSAP scroll interpolation
+ *   so it never fights CSS `scroll-behavior: smooth`), playing each slide's full
+ *   reveal/exit animation in real time.
+ *   - Scrolling up past Project 01 smoothly hands control back to the scrubbed
+ *     "PROJECTS" curtain so it re-merges in reverse.
+ *   - Scrolling down past Project 03 continues naturally into #contact.
  */
 export function createProjectsTimeline(
   scopeEl: HTMLElement
@@ -37,26 +42,27 @@ export function createProjectsTimeline(
 
   if (!section || slides.length === 0) return;
 
-  // Initial states: sliced "PROJECTS" offset horizontally, razor line hidden
+  const count = slides.length;
+  const INTRO_END = 0.28;
+  const SNAP_SPAN = 1 - INTRO_END;
+  // Exact anchor points inside the snapped zone [0.28, 1.00]
+  const SNAP_PROGRESS = slides.map(
+    (_, idx) => INTRO_END + ((idx + 0.5) / count) * SNAP_SPAN
+  );
+
   const getSliceOffset = () => Math.min(260, Math.round(window.innerWidth * 0.22));
   const getSplitDistance = () =>
     Math.round(Math.max(window.innerHeight * 0.56, 360));
 
-  if (intro) {
-    gsap.set(intro, { autoAlpha: 1 });
-  }
-  if (sliceTop) {
-    gsap.set(sliceTop, { x: -getSliceOffset(), y: 0, opacity: 1 });
-  }
-  if (sliceBottom) {
-    gsap.set(sliceBottom, { x: getSliceOffset(), y: 0, opacity: 1 });
-  }
-  if (cutLine) {
-    gsap.set(cutLine, { scaleX: 0, opacity: 0, transformOrigin: "center center" });
-  }
+  const getSnapIndexFromProgress = (progress: number): number => {
+    if (count <= 1) return 0;
+    const normalized = (progress - INTRO_END) / SNAP_SPAN;
+    const raw = Math.floor(normalized * count);
+    return Math.max(0, Math.min(count - 1, raw));
+  };
 
-  // Hide all project slides initially until Act 0 clears the stage
-  slides.forEach((slide) => {
+  // Helper to reset a slide back to its hidden pre-reveal pose
+  const resetSlideHidden = (slide: HTMLElement) => {
     const meta = slide.querySelector("[data-slide-meta]");
     const title = slide.querySelector("[data-slide-title]");
     const indexEl = slide.querySelector("[data-slide-index]");
@@ -64,6 +70,10 @@ export function createProjectsTimeline(
     const ticker = slide.querySelector("[data-slide-ticker]");
     const rows = slide.querySelectorAll("[data-slide-row]");
     const rowBars = slide.querySelectorAll("[data-slide-row-bar]");
+
+    gsap.killTweensOf([slide, meta, title, indexEl, tagline, ticker]);
+    gsap.killTweensOf(rows);
+    gsap.killTweensOf(rowBars);
 
     gsap.set(slide, { autoAlpha: 0, pointerEvents: "none" });
     if (meta) gsap.set(meta, { opacity: 0, y: -12 });
@@ -77,111 +87,9 @@ export function createProjectsTimeline(
     if (rowBars.length > 0) {
       gsap.set(rowBars, { scaleY: 0, transformOrigin: "top center" });
     }
-  });
+  };
 
-  const tl = gsap.timeline({
-    scrollTrigger: {
-      id: "projects-editorial-timeline",
-      trigger: section,
-      pin: section,
-      start: "top top",
-      end: () => `+=${Math.round(window.innerHeight * 3.85)}`,
-      scrub: 0.65,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-    },
-  });
-
-  let t = 0;
-
-  // -------------------------------------------------------------------------
-  // ACT 0: Sliced "PROJECTS" Curtain Split (Frames 1 -> 6)
-  // -------------------------------------------------------------------------
-  // Frames 1 -> 2 -> 3: Opposite halves glide inward and snap flush together
-  if (sliceTop) {
-    tl.fromTo(
-      sliceTop,
-      { x: () => -getSliceOffset(), y: 0, opacity: 1 },
-      { x: 0, duration: 0.52, ease: "power3.out" },
-      t
-    );
-  }
-  if (sliceBottom) {
-    tl.fromTo(
-      sliceBottom,
-      { x: () => getSliceOffset(), y: 0, opacity: 1 },
-      { x: 0, duration: 0.52, ease: "power3.out" },
-      t
-    );
-  }
-  t += 0.5;
-
-  // Frames 3 -> 4: Sharp purple horizontal cut line draws out past both edges
-  if (cutLine) {
-    tl.set(cutLine, { opacity: 1 }, t);
-    tl.to(
-      cutLine,
-      {
-        scaleX: 1,
-        duration: 0.34,
-        ease: "power2.inOut",
-      },
-      t
-    );
-  }
-  t += 0.38;
-
-  // Frames 5 -> 6: Halves slice vertically apart & clear the stage
-  if (sliceTop) {
-    tl.to(
-      sliceTop,
-      {
-        y: () => -getSplitDistance(),
-        opacity: 0,
-        duration: 0.52,
-        ease: "power3.inOut",
-      },
-      t
-    );
-  }
-  if (sliceBottom) {
-    tl.to(
-      sliceBottom,
-      {
-        y: () => getSplitDistance(),
-        opacity: 0,
-        duration: 0.52,
-        ease: "power3.inOut",
-      },
-      t
-    );
-  }
-  t += 0.36;
-
-  // Retract razor line cleanly
-  if (cutLine) {
-    tl.to(
-      cutLine,
-      {
-        scaleX: 0,
-        opacity: 0,
-        duration: 0.28,
-        ease: "power2.in",
-      },
-      t
-    );
-  }
-  if (intro) {
-    tl.set(intro, { autoAlpha: 0 }, t + 0.3);
-  }
-  t += 0.14;
-
-  // -------------------------------------------------------------------------
-  // ACTS 1–3: Sequential Project Reveals (Frames 7 -> 10)
-  // -------------------------------------------------------------------------
-  const holdDuration = 0.72;
-
-  slides.forEach((slide, idx) => {
+  const buildSlideRevealTl = (slide: HTMLElement): gsap.core.Timeline => {
     const meta = slide.querySelector("[data-slide-meta]");
     const title = slide.querySelector("[data-slide-title]");
     const indexEl = slide.querySelector("[data-slide-index]");
@@ -190,68 +98,44 @@ export function createProjectsTimeline(
     const rows = slide.querySelectorAll("[data-slide-row]");
     const rowBars = slide.querySelectorAll("[data-slide-row-bar]");
 
-    // Make active slide visible & clickable
-    tl.set(slide, { autoAlpha: 1, pointerEvents: "auto" }, t);
+    resetSlideHidden(slide);
+    const tl = gsap.timeline();
 
-    // Top meta bar + giant headline sweep in
+    tl.set(slide, { autoAlpha: 1, pointerEvents: "auto" }, 0);
+
     if (meta) {
-      tl.to(meta, { opacity: 1, y: 0, duration: 0.28, ease: "power2.out" }, t);
+      tl.to(meta, { opacity: 1, y: 0, duration: 0.28, ease: "power2.out" }, 0);
     }
     if (title) {
       tl.to(
         title,
         { opacity: 1, y: 0, duration: 0.42, ease: "expo.out" },
-        t + 0.04
+        0.04
       );
     }
-
-    // Accent index number (01 / 02 / 03) enters near title, then glides cleanly right
     if (indexEl) {
       tl.to(
         indexEl,
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 0.26,
-          ease: "power2.out",
-        },
-        t + 0.06
+        { opacity: 1, scale: 1, duration: 0.24, ease: "power2.out" },
+        0.06
       );
-      tl.to(
-        indexEl,
-        {
-          x: 0,
-          duration: 0.48,
-          ease: "power3.out",
-        },
-        t + 0.1
-      );
+      tl.to(indexEl, { x: 0, duration: 0.48, ease: "power3.out" }, 0.1);
     }
-
-    // Uppercase accent tagline arrives underneath title
     if (tagline) {
       tl.to(
         tagline,
         { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" },
-        t + 0.24
+        0.22
       );
     }
-
-    // Full-bleed dark marquee ticker shoots across from left -> right
     if (ticker) {
-      tl.set(ticker, { transformOrigin: "left center" }, t + 0.3);
+      tl.set(ticker, { transformOrigin: "left center" }, 0.28);
       tl.to(
         ticker,
-        {
-          scaleX: 1,
-          duration: 0.44,
-          ease: "power3.inOut",
-        },
-        t + 0.32
+        { scaleX: 1, duration: 0.44, ease: "power3.inOut" },
+        0.3
       );
     }
-
-    // Editorial numbered rows reveal sequentially with vertical accent bars
     if (rows.length > 0) {
       tl.to(
         rows,
@@ -259,10 +143,10 @@ export function createProjectsTimeline(
           opacity: 1,
           y: 0,
           duration: 0.34,
-          stagger: 0.1,
+          stagger: 0.08,
           ease: "power2.out",
         },
-        t + 0.48
+        0.44
       );
     }
     if (rowBars.length > 0) {
@@ -270,85 +154,370 @@ export function createProjectsTimeline(
         rowBars,
         {
           scaleY: 1,
-          duration: 0.3,
-          stagger: 0.1,
+          duration: 0.28,
+          stagger: 0.08,
           ease: "power3.out",
         },
-        t + 0.52
+        0.48
       );
     }
 
-    // Reading hold on fully revealed project
-    t += 0.88 + holdDuration;
+    return tl;
+  };
 
-    // Exit transition before the next project (skip exit on final project so it holds cleanly)
-    if (idx < slides.length - 1) {
-      tl.set(slide, { pointerEvents: "none" }, t);
+  const buildSlideExitTl = (
+    slide: HTMLElement,
+    direction: 1 | -1
+  ): gsap.core.Timeline => {
+    const meta = slide.querySelector("[data-slide-meta]");
+    const title = slide.querySelector("[data-slide-title]");
+    const indexEl = slide.querySelector("[data-slide-index]");
+    const tagline = slide.querySelector("[data-slide-tagline]");
+    const ticker = slide.querySelector("[data-slide-ticker]");
+    const rows = slide.querySelectorAll("[data-slide-row]");
 
-      if (rows.length > 0) {
-        tl.to(
-          rows,
-          {
-            opacity: 0,
-            y: -16,
-            duration: 0.24,
-            stagger: 0.04,
-            ease: "power2.in",
-          },
-          t
-        );
-      }
-      if (ticker) {
-        tl.set(ticker, { transformOrigin: "right center" }, t + 0.03);
-        tl.to(
-          ticker,
-          {
-            scaleX: 0,
-            duration: 0.3,
-            ease: "power3.in",
-          },
-          t + 0.04
-        );
-      }
-      if (tagline) {
-        tl.to(
-          tagline,
-          { opacity: 0, y: -12, duration: 0.22, ease: "power2.in" },
-          t + 0.06
-        );
-      }
-      if (title) {
-        tl.to(
-          title,
-          { opacity: 0, y: -32, duration: 0.28, ease: "power2.in" },
-          t + 0.06
-        );
-      }
-      if (indexEl) {
-        tl.to(
-          indexEl,
-          { opacity: 0, y: -24, duration: 0.24, ease: "power2.in" },
-          t + 0.06
-        );
-      }
-      if (meta) {
-        tl.to(
-          meta,
-          { opacity: 0, y: -10, duration: 0.2, ease: "power2.in" },
-          t + 0.08
-        );
-      }
+    const yOut = direction === 1 ? -24 : 24;
+    const tl = gsap.timeline();
 
-      tl.set(slide, { autoAlpha: 0 }, t + 0.36);
-      t += 0.38;
-    } else {
-      // Explicit trailing hold so the final project stays 100% revealed before unpinning
-      tl.to({}, { duration: holdDuration }, t - holdDuration);
+    tl.set(slide, { pointerEvents: "none" }, 0);
+    if (rows.length > 0) {
+      tl.to(
+        rows,
+        {
+          opacity: 0,
+          y: yOut * 0.7,
+          duration: 0.2,
+          stagger: 0.03,
+          ease: "power2.in",
+        },
+        0
+      );
     }
+    if (ticker) {
+      tl.set(
+        ticker,
+        { transformOrigin: direction === 1 ? "right center" : "left center" },
+        0.02
+      );
+      tl.to(ticker, { scaleX: 0, duration: 0.24, ease: "power3.in" }, 0.02);
+    }
+    if (tagline) {
+      tl.to(
+        tagline,
+        { opacity: 0, y: yOut * 0.5, duration: 0.18, ease: "power2.in" },
+        0.04
+      );
+    }
+    if (title) {
+      tl.to(
+        title,
+        { opacity: 0, y: yOut, duration: 0.22, ease: "power2.in" },
+        0.04
+      );
+    }
+    if (indexEl) {
+      tl.to(
+        indexEl,
+        { opacity: 0, y: yOut * 0.8, duration: 0.2, ease: "power2.in" },
+        0.04
+      );
+    }
+    if (meta) {
+      tl.to(
+        meta,
+        { opacity: 0, y: yOut * 0.4, duration: 0.16, ease: "power2.in" },
+        0.05
+      );
+    }
+    tl.set(slide, { autoAlpha: 0 }, 0.26);
+
+    return tl;
+  };
+
+  // Initialize hidden state for all project slides
+  slides.forEach(resetSlideHidden);
+
+  // -------------------------------------------------------------------------
+  // SCRUBBED MASTER TIMELINE (Drives Act 0 "PROJECTS" Merge -> Cut -> Split)
+  // Timeline spans 0.00 -> 1.00 normalized to match ScrollTrigger progress 1:1
+  // -------------------------------------------------------------------------
+  if (intro) gsap.set(intro, { autoAlpha: 1 });
+  if (sliceTop) gsap.set(sliceTop, { x: -getSliceOffset(), y: 0, opacity: 1 });
+  if (sliceBottom) gsap.set(sliceBottom, { x: getSliceOffset(), y: 0, opacity: 1 });
+  if (cutLine) {
+    gsap.set(cutLine, { scaleX: 0, opacity: 0, transformOrigin: "center center" });
+  }
+
+  const scrubTl = gsap.timeline();
+
+  // 0.00 -> 0.11: Opposite halves of "PROJECTS" merge flush together with scroll
+  if (sliceTop) {
+    scrubTl.fromTo(
+      sliceTop,
+      { x: () => -getSliceOffset(), y: 0, opacity: 1 },
+      { x: 0, duration: 0.11, ease: "power2.out" },
+      0
+    );
+  }
+  if (sliceBottom) {
+    scrubTl.fromTo(
+      sliceBottom,
+      { x: () => getSliceOffset(), y: 0, opacity: 1 },
+      { x: 0, duration: 0.11, ease: "power2.out" },
+      0
+    );
+  }
+
+  // 0.105 -> 0.17: Purple razor cut line draws horizontally past both word edges
+  if (cutLine) {
+    scrubTl.set(cutLine, { opacity: 1 }, 0.105);
+    scrubTl.to(
+      cutLine,
+      { scaleX: 1, duration: 0.065, ease: "power2.inOut" },
+      0.105
+    );
+  }
+
+  // 0.17 -> 0.265: Top & bottom halves slice vertically apart out of view
+  if (sliceTop) {
+    scrubTl.to(
+      sliceTop,
+      {
+        y: () => -getSplitDistance(),
+        opacity: 0,
+        duration: 0.095,
+        ease: "power2.inOut",
+      },
+      0.17
+    );
+  }
+  if (sliceBottom) {
+    scrubTl.to(
+      sliceBottom,
+      {
+        y: () => getSplitDistance(),
+        opacity: 0,
+        duration: 0.095,
+        ease: "power2.inOut",
+      },
+      0.17
+    );
+  }
+
+  // 0.23 -> 0.275: Razor cut line retracts cleanly and hides intro overlay
+  if (cutLine) {
+    scrubTl.to(
+      cutLine,
+      { scaleX: 0, opacity: 0, duration: 0.045, ease: "power2.in" },
+      0.23
+    );
+  }
+  if (intro) {
+    scrubTl.set(intro, { autoAlpha: 0 }, 0.275);
+  }
+
+  // Pad the scrubbed timeline to exactly 1.0 so INTRO_END = 0.28 maps 1:1 to ScrollTrigger progress
+  scrubTl.to({}, { duration: 1 - 0.275 }, 0.275);
+
+  // -------------------------------------------------------------------------
+  // SNAP CONTROLLER FOR PROJECTS 01 -> 02 -> 03 (Active once progress >= 0.28)
+  // -------------------------------------------------------------------------
+  let currentSlideIdx = -1;
+  let stageTl: gsap.core.Timeline | null = null;
+  let scrollTween: gsap.core.Tween | null = null;
+  let snapTimer: number | null = null;
+  let cooldownTimer: number | null = null;
+  let isSnapping = false;
+
+  const clearSnapTimer = () => {
+    if (snapTimer !== null) {
+      window.clearTimeout(snapTimer);
+      snapTimer = null;
+    }
+  };
+
+  const clearCooldownTimer = () => {
+    if (cooldownTimer !== null) {
+      window.clearTimeout(cooldownTimer);
+      cooldownTimer = null;
+    }
+  };
+
+  const hideAllSlides = () => {
+    if (currentSlideIdx === -1) return;
+    stageTl?.kill();
+    stageTl = null;
+    currentSlideIdx = -1;
+    slides.forEach(resetSlideHidden);
+  };
+
+  const transitionToSlide = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(count - 1, nextIdx));
+    if (clamped === currentSlideIdx) return;
+
+    const prevIdx = currentSlideIdx;
+    currentSlideIdx = clamped;
+
+    stageTl?.kill();
+    const seq = gsap.timeline();
+    stageTl = seq;
+
+    slides.forEach((slide, idx) => {
+      if (idx !== clamped && idx !== prevIdx) {
+        resetSlideHidden(slide);
+      }
+    });
+
+    if (prevIdx >= 0 && prevIdx !== clamped) {
+      const dir: 1 | -1 = clamped > prevIdx ? 1 : -1;
+      seq.add(buildSlideExitTl(slides[prevIdx], dir), 0);
+      seq.add(buildSlideRevealTl(slides[clamped]), 0.18);
+    } else {
+      seq.add(buildSlideRevealTl(slides[clamped]), 0);
+    }
+  };
+
+  const st = ScrollTrigger.create({
+    id: "projects-editorial-timeline",
+    trigger: section,
+    pin: section,
+    start: "top top",
+    end: () => `+=${Math.round(window.innerHeight * 3.0)}`,
+    scrub: 0.45,
+    animation: scrubTl,
+    anticipatePin: 1,
+    invalidateOnRefresh: true,
+    onEnterBack: () => {
+      transitionToSlide(count - 1);
+    },
+    onLeaveBack: () => {
+      clearSnapTimer();
+      clearCooldownTimer();
+      scrollTween?.kill();
+      scrollTween = null;
+      isSnapping = false;
+      hideAllSlides();
+    },
+    onUpdate: (self) => {
+      if (!self.isActive || isSnapping) return;
+
+      const p = self.progress;
+
+      // Zone A (0.00 -> 0.28): Scroll-scrubbed "PROJECTS" merge -> cut -> split
+      if (p < INTRO_END) {
+        clearSnapTimer();
+        hideAllSlides();
+        return;
+      }
+
+      // Zone B (0.28 -> 1.00): Snap-driven Projects 01 / 02 / 03
+      const idx = getSnapIndexFromProgress(p);
+      if (idx !== currentSlideIdx) {
+        transitionToSlide(idx);
+      }
+
+      // Settle touch swipes & scrollbar drags cleanly onto the active project's anchor
+      clearSnapTimer();
+      snapTimer = window.setTimeout(() => {
+        if (!st.isActive || isSnapping) return;
+        const currP = st.progress;
+        if (currP < INTRO_END || currP >= 0.985) return;
+        const targetIdx = getSnapIndexFromProgress(currP);
+        const targetP = SNAP_PROGRESS[targetIdx];
+        if (Math.abs(currP - targetP) > 0.025) {
+          snapToIndex(targetIdx, false);
+        }
+      }, 140);
+    },
   });
 
+  const snapToIndex = (targetIdx: number, lockWheelCooldown = true) => {
+    const clamped = Math.max(0, Math.min(count - 1, targetIdx));
+    const targetProgress = SNAP_PROGRESS[clamped];
+    const targetY = Math.round(st.start + (st.end - st.start) * targetProgress);
+
+    clearSnapTimer();
+    clearCooldownTimer();
+    scrollTween?.kill();
+    isSnapping = true;
+
+    transitionToSlide(clamped);
+
+    const proxy = { y: window.scrollY };
+    scrollTween = gsap.to(proxy, {
+      y: targetY,
+      duration: 0.44,
+      ease: "power3.inOut",
+      onUpdate: () => {
+        window.scrollTo({ top: proxy.y, behavior: "instant" });
+      },
+      onComplete: () => {
+        scrollTween = null;
+        if (lockWheelCooldown) {
+          cooldownTimer = window.setTimeout(() => {
+            isSnapping = false;
+            cooldownTimer = null;
+          }, 160);
+        } else {
+          isSnapping = false;
+        }
+      },
+    });
+  };
+
+  // Smoothly scrub out of Project 01 back to the "PROJECTS" split/merge when flicking up from Slide 0
+  const handleWheel = (event: WheelEvent) => {
+    if (!st.isActive) return;
+    if (event.ctrlKey || event.metaKey) return;
+
+    const deltaY = event.deltaY;
+    if (Math.abs(deltaY) < 12) return;
+
+    if (isSnapping) {
+      event.preventDefault();
+      return;
+    }
+
+    // In the scrubbed "PROJECTS" intro zone (0.00 -> 0.28): let normal scroll drive merge/split
+    if (st.progress < INTRO_END) return;
+
+    const activeIdx =
+      currentSlideIdx >= 0
+        ? currentSlideIdx
+        : getSnapIndexFromProgress(st.progress);
+
+    if (deltaY > 0) {
+      if (activeIdx < count - 1) {
+        event.preventDefault();
+        snapToIndex(activeIdx + 1, true);
+      }
+      // At Project 03: allow natural scroll right into #contact
+    } else if (deltaY < 0) {
+      if (activeIdx > 0) {
+        event.preventDefault();
+        snapToIndex(activeIdx - 1, true);
+      }
+      // At Project 01: allow natural scroll back into the scrubbed "PROJECTS" merge/split
+    }
+  };
+
+  window.addEventListener("wheel", handleWheel, { passive: false });
+
+  // Sync immediately if the page loads/refreshes already inside the snap zone
+  if (st.isActive && st.progress >= INTRO_END) {
+    transitionToSlide(getSnapIndexFromProgress(st.progress));
+  }
+
   return {
-    timeline: tl,
+    timeline: scrubTl,
+    cleanup: () => {
+      window.removeEventListener("wheel", handleWheel);
+      clearSnapTimer();
+      clearCooldownTimer();
+      scrollTween?.kill();
+      stageTl?.kill();
+      st.kill();
+    },
   };
 }
 
