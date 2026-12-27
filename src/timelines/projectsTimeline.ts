@@ -545,7 +545,7 @@ export function createProjectsTimeline(
           cooldownTimer = window.setTimeout(() => {
             isSnapping = false;
             cooldownTimer = null;
-          }, 160);
+          }, 220);
         } else {
           isSnapping = false;
         }
@@ -553,34 +553,64 @@ export function createProjectsTimeline(
     });
   };
 
-  // Smoothly scrub out of Project 01 back to the "PROJECTS" split/merge when flicking up from Slide 0
+  // Normalize wheel delta across pixel/line/page modes and prevent fast flicks from skipping Project 01
   const handleWheel = (event: WheelEvent) => {
-    if (!st.isActive) return;
     if (event.ctrlKey || event.metaKey) return;
 
-    const deltaY = event.deltaY;
-    if (Math.abs(deltaY) < 12) return;
+    const deltaPx =
+      event.deltaMode === 1
+        ? event.deltaY * 16
+        : event.deltaMode === 2
+          ? event.deltaY * window.innerHeight
+          : event.deltaY;
+
+    if (Math.abs(deltaPx) < 12) return;
+
+    // Catch monster downward flicks from just above #projects that would jump past the curtain
+    if (!st.isActive) {
+      const introEndY = st.start + (st.end - st.start) * INTRO_END;
+      if (
+        deltaPx > 0 &&
+        window.scrollY < st.start &&
+        window.scrollY + deltaPx >= introEndY
+      ) {
+        event.preventDefault();
+        snapToIndex(0, true);
+      }
+      return;
+    }
 
     if (isSnapping) {
       event.preventDefault();
       return;
     }
 
-    // In the scrubbed "PROJECTS" intro zone (0.00 -> 0.28): let normal scroll drive merge/split
-    if (st.progress < INTRO_END) return;
+    // In the scrubbed "PROJECTS" intro zone (0.00 -> 0.28): let normal scroll drive
+    // merge/split, EXCEPT if a fast downward flick would jump past the curtain —
+    // catch it and land cleanly on Project 01 instead of skipping ahead.
+    if (st.progress < INTRO_END) {
+      const totalDist = st.end - st.start;
+      const projectedP =
+        totalDist > 0 ? st.progress + deltaPx / totalDist : st.progress;
+      if (deltaPx > 0 && projectedP >= INTRO_END) {
+        event.preventDefault();
+        snapToIndex(0, true);
+      }
+      return;
+    }
 
     const activeIdx =
       currentSlideIdx >= 0
         ? currentSlideIdx
         : getSnapIndexFromProgress(st.progress);
 
-    if (deltaY > 0) {
+    if (deltaPx > 0) {
       if (activeIdx < count - 1) {
         event.preventDefault();
         snapToIndex(activeIdx + 1, true);
       }
       // At Project 03: allow natural scroll right into #contact
-    } else if (deltaY < 0) {
+    } else if (deltaPx < 0) {
       if (activeIdx > 0) {
         event.preventDefault();
         snapToIndex(activeIdx - 1, true);
