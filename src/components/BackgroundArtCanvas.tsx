@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import p5 from "p5";
 
 interface PaletteRGB {
   r: number;
@@ -6,104 +7,33 @@ interface PaletteRGB {
   b: number;
 }
 
-interface RibbonParticle {
+interface FluxNode {
   x: number;
+  baseY: number;
   y: number;
-  prevX: number;
-  prevY: number;
-  vx: number;
   vy: number;
-  life: number;
-  maxLife: number;
-  colorIndex: number;
-  width: number;
-  speed: number;
-  seedOffset: number;
-  trail: Array<{ x: number; y: number }>;
+  energy: number;
 }
 
-interface ClickRipple {
+interface MagneticLine {
+  nodes: FluxNode[];
+  colorIndex: number;
+  phase: number;
+  amp: number;
+  freq: number;
+  baseAlpha: number;
+  baseWeight: number;
+}
+
+interface PluckWave {
   x: number;
   y: number;
   radius: number;
   maxRadius: number;
   alpha: number;
-  colorIndex: number;
+  sign: number; // +1 repel, -1 attract
 }
 
-interface DraftNode {
-  x: number;
-  y: number;
-  baseX: number;
-  baseY: number;
-  vx: number;
-  vy: number;
-  energy: number;
-  colorIndex: number;
-}
-
-// Deterministic Mulberry32 PRNG for reproducible seeded generative compositions
-function createRng(seed: number) {
-  let a = seed >>> 0;
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// Seeded 2D smooth gradient noise for fluid, organic vector currents
-function createNoise2D(seed: number) {
-  const rng = createRng(seed ^ 0x9e3779b9);
-  const perm = new Uint8Array(512);
-  const base = Array.from({ length: 256 }, (_, i) => i);
-  for (let i = 255; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [base[i], base[j]] = [base[j], base[i]];
-  }
-  for (let i = 0; i < 512; i++) perm[i] = base[i & 255];
-
-  const grads: ReadonlyArray<readonly [number, number]> = [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-    [Math.SQRT1_2, Math.SQRT1_2],
-    [-Math.SQRT1_2, Math.SQRT1_2],
-    [Math.SQRT1_2, -Math.SQRT1_2],
-    [-Math.SQRT1_2, -Math.SQRT1_2],
-  ];
-
-  const fade = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
-  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-  const dot = (g: readonly [number, number], x: number, y: number) =>
-    g[0] * x + g[1] * y;
-
-  return (x: number, y: number) => {
-    const xi = Math.floor(x) & 255;
-    const yi = Math.floor(y) & 255;
-    const xf = x - Math.floor(x);
-    const yf = y - Math.floor(y);
-    const u = fade(xf);
-    const v = fade(yf);
-
-    const g00 = grads[perm[perm[xi] + yi] & 7];
-    const g10 = grads[perm[perm[xi + 1] + yi] & 7];
-    const g01 = grads[perm[perm[xi] + yi + 1] & 7];
-    const g11 = grads[perm[perm[xi + 1] + yi + 1] & 7];
-
-    const n00 = dot(g00, xf, yf);
-    const n10 = dot(g10, xf - 1, yf);
-    const n01 = dot(g01, xf, yf - 1);
-    const n11 = dot(g11, xf - 1, yf - 1);
-
-    return lerp(lerp(n00, n10, u), lerp(n01, n11, u), v);
-  };
-}
-
-// Parse any CSS hex variable (e.g., #ff6a00) into RGB channels
 function parseCssColor(raw: string): PaletteRGB {
   const value = raw.trim();
   if (value.startsWith("#")) {
@@ -131,492 +61,343 @@ function parseCssColor(raw: string): PaletteRGB {
   return { r: 23, g: 20, b: 14 };
 }
 
-function readPaletteFromCSS(): PaletteRGB[] {
+function readThemeColors() {
   const styles = getComputedStyle(document.documentElement);
-  const vars = [
+  const accentVars = [
     "--color-orange",
     "--color-purple",
     "--color-green",
     "--color-blue",
     "--color-pink",
   ];
-  return vars.map((name) => parseCssColor(styles.getPropertyValue(name)));
+  return {
+    palette: accentVars.map((name) =>
+      parseCssColor(styles.getPropertyValue(name))
+    ),
+    muted: parseCssColor(styles.getPropertyValue("--color-muted")),
+  };
 }
 
-const GRID_STEP = 42; // Matches .studio-paper-bg drafting dot grid spacing in index.css
-const MAX_TRAIL = 26;
-
+/**
+ * Full-app p5.js background featuring pure, continuous, interactive magnetic lines
+ * ("Elastic Flux") — zero arrows, zero needles, zero dots.
+ *
+ * - Spans unbroken damped spring-coupled curves edge-to-edge across the viewport.
+ * - Moving the cursor smoothly bends, bows, and magnetically draws/parts nearby lines
+ *   while brightening their ink weight inside the magnetic influence field.
+ * - Clicking any open canvas plucks a traveling wave across the lines and alternates
+ *   between magnetic attraction and repulsion.
+ */
 export default function BackgroundArtCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const container = containerRef.current;
-    const canvas = canvasRef.current;
-    if (!container || !canvas) return;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!container) return;
 
     const seed = Math.floor(1000 + Math.random() * 8999);
-    const palette = readPaletteFromCSS();
-    const ink = parseCssColor(
-      getComputedStyle(document.documentElement).getPropertyValue(
-        "--color-foreground"
-      )
-    );
+    const { palette, muted } = readThemeColors();
     const reducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const sketch = (p: p5) => {
+      let lines: MagneticLine[] = [];
+      const plucks: PluckWave[] = [];
+      let time = 0;
+      let lastScrollY = window.scrollY;
+      let scrollVel = 0;
+      let magnetMode = -1; // -1 = attract toward cursor, +1 = repel around cursor
 
-    const rng = createRng(seed);
-    const noise = createNoise2D(seed);
-
-    let particles: RibbonParticle[] = [];
-    let nodes: DraftNode[] = [];
-    const ripples: ClickRipple[] = [];
-    let nextRippleColor = Math.floor(rng() * palette.length);
-
-    const pointer = {
-      x: width * 0.5,
-      y: height * 0.5,
-      prevX: width * 0.5,
-      prevY: height * 0.5,
-      vx: 0,
-      vy: 0,
-      active: false,
-    };
-
-    const spawnParticle = (initialSpread = false): RibbonParticle => {
-      // Favor open perimeter regions so centered content stays calm & readable
-      let x = rng() * width;
-      let y = rng() * height;
-      const cx = width * 0.5;
-      const cy = height * 0.5;
-      const rx = Math.max(180, width * 0.24);
-      const ry = Math.max(120, height * 0.22);
-
-      if (initialSpread) {
-        const norm =
-          Math.pow((x - cx) / rx, 2) + Math.pow((y - cy) / ry, 2);
-        if (norm < 1.15) {
-          const ang = rng() * Math.PI * 2;
-          const dist = 1.2 + rng() * 0.9;
-          x = cx + Math.cos(ang) * rx * dist;
-          y = cy + Math.sin(ang) * ry * dist;
-        }
-      } else {
-        const edge = rng();
-        if (edge < 0.25) {
-          x = rng() * width * 0.28;
-          y = rng() * height;
-        } else if (edge < 0.5) {
-          x = width - rng() * width * 0.28;
-          y = rng() * height;
-        } else if (edge < 0.75) {
-          x = rng() * width;
-          y = rng() * height * 0.24;
-        } else {
-          x = rng() * width;
-          y = height - rng() * height * 0.24;
-        }
-      }
-
-      const maxLife = 130 + Math.floor(rng() * 140);
-      return {
-        x,
-        y,
-        prevX: x,
-        prevY: y,
+      const pointer = {
+        x: window.innerWidth * 0.5,
+        y: window.innerHeight * 0.5,
         vx: 0,
         vy: 0,
-        life: initialSpread ? Math.floor(rng() * maxLife * 0.5) : 0,
-        maxLife,
-        colorIndex: Math.floor(rng() * palette.length),
-        width: 1.15 + rng() * 1.1,
-        speed: 1.05 + rng() * 0.75,
-        seedOffset: rng() * 100,
-        trail: [{ x, y }],
+        prevX: window.innerWidth * 0.5,
+        prevY: window.innerHeight * 0.5,
+        active: false,
       };
-    };
 
-    const buildScene = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const buildLines = (w: number, h: number) => {
+        p.randomSeed(seed);
+        lines = [];
 
-      canvas.width = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const lineCount = w < 640 ? 16 : w < 1024 ? 22 : 26;
+        const segments = w < 640 ? 46 : 72;
+        const topPad = h * 0.04;
+        const usableH = h - topPad * 2;
+        const gap = usableH / Math.max(1, lineCount - 1);
+        const startColor = Math.floor(p.random(0, palette.length));
 
-      const count = width < 640 ? 22 : width < 1024 ? 32 : 42;
-      particles = Array.from({ length: count }, () => spawnParticle(true));
+        for (let i = 0; i < lineCount; i++) {
+          const baseY = topPad + i * gap;
+          const nodes: FluxNode[] = [];
+          for (let s = 0; s <= segments; s++) {
+            const x = (s / segments) * w;
+            nodes.push({
+              x,
+              baseY,
+              y: baseY,
+              vy: 0,
+              energy: 0,
+            });
+          }
 
-      // Align subtle interactive nodes directly onto the 42px studio dot grid
-      nodes = [];
-      const offsetX = 21;
-      const offsetY = 21;
-      for (let gx = offsetX; gx < width; gx += GRID_STEP) {
-        for (let gy = offsetY; gy < height; gy += GRID_STEP) {
-          nodes.push({
-            x: gx,
-            y: gy,
-            baseX: gx,
-            baseY: gy,
-            vx: 0,
-            vy: 0,
-            energy: 0,
-            colorIndex:
-              Math.floor(
-                (Math.abs(noise(gx * 0.008, gy * 0.008)) + 0.5) * palette.length
-              ) % palette.length,
+          lines.push({
+            nodes,
+            colorIndex: (startColor + Math.floor(i / 2)) % palette.length,
+            phase: p.random(0, p.TWO_PI) + i * 0.32,
+            amp: p.random(7, 15),
+            freq: p.random(1.1, 2.2),
+            baseAlpha: p.random(0.11, 0.2),
+            baseWeight: p.random(0.95, 1.35),
           });
         }
-      }
-    };
-
-    buildScene();
-
-    // Static harmonious frame for prefers-reduced-motion users
-    const renderStaticFrame = () => {
-      ctx.clearRect(0, 0, width, height);
-      const scale = 0.0028;
-      for (const p of particles) {
-        let sx = p.x;
-        let sy = p.y;
-        const c = palette[p.colorIndex];
-        ctx.beginPath();
-        ctx.moveTo(sx, sy);
-        for (let step = 0; step < 34; step++) {
-          const ang = noise(sx * scale, sy * scale) * Math.PI * 2.8;
-          sx += Math.cos(ang) * 4.5;
-          sy += Math.sin(ang) * 4.5;
-          ctx.lineTo(sx, sy);
-        }
-        ctx.strokeStyle = `rgba(${c.r}, ${c.g}, ${c.b}, 0.18)`;
-        ctx.lineWidth = p.width;
-        ctx.lineCap = "round";
-        ctx.stroke();
-      }
-    };
-
-    if (reducedMotion) {
-      renderStaticFrame();
-      const onResize = () => {
-        buildScene();
-        renderStaticFrame();
       };
-      window.addEventListener("resize", onResize);
-      return () => window.removeEventListener("resize", onResize);
-    }
 
-    // Track pointer & click ripples globally across the whole app
-    const handlePointerMove = (e: PointerEvent) => {
-      pointer.prevX = pointer.x;
-      pointer.prevY = pointer.y;
-      pointer.x = e.clientX;
-      pointer.y = e.clientY;
-      pointer.vx = (e.clientX - pointer.prevX) * 0.45;
-      pointer.vy = (e.clientY - pointer.prevY) * 0.45;
-      pointer.active = true;
-    };
+      const drawLines = (w: number, h: number, animate: boolean) => {
+        const pullRadius = w < 640 ? 140 : 210;
+        const pullStrength = w < 640 ? 42 : 66;
+        const springK = 0.055;
+        const neighborK = 0.12;
+        const damping = 0.83;
 
-    const handlePointerLeave = () => {
-      pointer.active = false;
-    };
+        // Soft vertical falloff so lines breathe gently near the very top/bottom navbar edges
+        p.noFill();
+        p.strokeJoin(p.ROUND);
+        p.strokeCap(p.ROUND);
 
-    const handleClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (
-        target &&
-        target.closest(
-          "a, button, input, textarea, select, label, [role='button'], [role='dialog']"
-        )
-      ) {
-        return;
-      }
+        for (let li = 0; li < lines.length; li++) {
+          const line = lines[li];
+          const nodes = line.nodes;
+          const nCount = nodes.length;
+          let maxLineEnergy = 0;
 
-      const x = e.clientX;
-      const y = e.clientY;
-      const maxRadius = Math.max(
-        190,
-        Math.min(340, Math.hypot(width, height) * 0.24)
-      );
-      const colorIndex = nextRippleColor % palette.length;
-      nextRippleColor += 1;
+          // Update spring-coupled magnetic displacement along each node
+          for (let s = 0; s < nCount; s++) {
+            const nd = nodes[s];
+            const nx = nd.x / w;
 
-      ripples.push({
-        x,
-        y,
-        radius: 10,
-        maxRadius,
-        alpha: 0.65,
-        colorIndex,
-      });
+            // Gentle living harmonic rest contour driven by seeded p5 noise + sine
+            const noiseDrift =
+              (p.noise(nx * 1.9 + li * 0.18, li * 0.24, time * 0.18) - 0.5) * 34;
+            const waveDrift =
+              Math.sin(nx * p.TWO_PI * line.freq + time * 0.55 + line.phase) *
+              line.amp;
+            const restY = nd.baseY + noiseDrift + waveDrift;
 
-      for (const p of particles) {
-        const dx = p.x - x;
-        const dy = p.y - y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 1 && dist < maxRadius * 0.9) {
-          const force = (1 - dist / (maxRadius * 0.9)) * 4.2;
-          p.vx += (dx / dist) * force;
-          p.vy += (dy / dist) * force;
-          p.colorIndex = colorIndex;
-        }
-      }
+            if (animate) {
+              // Pin far-left and far-right endpoints subtly so lines always anchor edge-to-edge
+              const edgePin = Math.min(1, Math.min(nx, 1 - nx) * 8);
 
-      for (const node of nodes) {
-        const dx = node.baseX - x;
-        const dy = node.baseY - y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < maxRadius * 0.75) {
-          const boost = 1 - dist / (maxRadius * 0.75);
-          node.energy = Math.min(1, node.energy + boost * 0.95);
-          node.colorIndex = colorIndex;
-          if (dist > 1) {
-            node.vx += (dx / dist) * boost * 4.5;
-            node.vy += (dy / dist) * boost * 4.5;
-          }
-        }
-      }
-    };
+              // Hooke's law restoration back to rest contour
+              let force = (restY - nd.y) * springK;
 
-    let isTabVisible = !document.hidden;
-    const handleVisibilityChange = () => {
-      isTabVisible = !document.hidden;
-    };
+              // Smooth elastic coupling with left/right neighbor nodes (keeps curve fluid & kink-free)
+              if (s > 0 && s < nCount - 1) {
+                const avgNeighborY = (nodes[s - 1].y + nodes[s + 1].y) * 0.5;
+                force += (avgNeighborY - nd.y) * neighborK;
+              }
 
-    window.addEventListener("pointermove", handlePointerMove, {
-      passive: true,
-    });
-    document.addEventListener("pointerleave", handlePointerLeave, {
-      passive: true,
-    });
-    window.addEventListener("click", handleClick);
-    window.addEventListener("resize", buildScene);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+              // Subtle scroll velocity shear
+              force += scrollVel * 0.032 * edgePin * Math.sin(nx * p.PI);
 
-    let time = 0;
-    let rafId = 0;
+              let targetEnergy = 0;
 
-    const tick = () => {
-      rafId = requestAnimationFrame(tick);
-      if (!isTabVisible) return;
+              // Live interactive cursor magnetic field (attract or repel based on magnetMode)
+              if (pointer.active) {
+                const dx = nd.x - pointer.x;
+                const dy = nd.baseY - pointer.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist < pullRadius && dist > 1) {
+                  const falloff = Math.pow(1 - dist / pullRadius, 1.65);
+                  const dirY = dy === 0 ? 1 : dy / Math.abs(dy);
 
-      time += 0.0038;
-      ctx.clearRect(0, 0, width, height);
+                  // Attract pulls line gracefully toward pointer.y; Repel bows it smoothly away
+                  const targetPull =
+                    magnetMode < 0
+                      ? (pointer.y - restY) * falloff * 0.65
+                      : dirY * falloff * pullStrength;
 
-      const cx = width * 0.5;
-      const cy = height * 0.5;
-      const quietRx = Math.max(170, width * 0.25);
-      const quietRy = Math.max(115, height * 0.23);
-      const noiseScale = 0.0026;
-      const pointerRadius = width < 640 ? 110 : 165;
+                  force += targetPull * 0.11 + pointer.vy * falloff * 0.06;
+                  targetEnergy = Math.max(targetEnergy, falloff);
+                }
+              }
 
-      // 1. Update & render subtle interactive drafting grid nodes near pointer / ripples
-      pointer.vx *= 0.88;
-      pointer.vy *= 0.88;
+              // Click-triggered traveling magnetic pluck wave
+              for (let pi = 0; pi < plucks.length; pi++) {
+                const pw = plucks[pi];
+                const dist = Math.hypot(nd.x - pw.x, nd.baseY - pw.y);
+                const band = Math.abs(dist - pw.radius);
+                if (band < 46) {
+                  const wave = (1 - band / 46) * pw.alpha;
+                  const dirY = nd.baseY >= pw.y ? 1 : -1;
+                  force += dirY * pw.sign * wave * 4.2 * edgePin;
+                  targetEnergy = Math.max(targetEnergy, wave * 0.95);
+                }
+              }
 
-      for (let i = 0; i < nodes.length; i++) {
-        const node = nodes[i];
-        if (pointer.active) {
-          const dx = node.baseX - pointer.x;
-          const dy = node.baseY - pointer.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < pointerRadius && dist > 1) {
-            const influence = 1 - dist / pointerRadius;
-            node.energy = Math.max(node.energy, influence * 0.9);
-            const push = influence * influence * 1.45;
-            node.vx += (dx / dist) * push + pointer.vx * influence * 0.14;
-            node.vy += (dy / dist) * push + pointer.vy * influence * 0.14;
-          }
-        }
-
-        node.vx += (node.baseX - node.x) * 0.12;
-        node.vy += (node.baseY - node.y) * 0.12;
-        node.vx *= 0.78;
-        node.vy *= 0.78;
-        node.x += node.vx;
-        node.y += node.vy;
-        node.energy *= 0.93;
-
-        if (node.energy > 0.04) {
-          const c = palette[node.colorIndex];
-          const r = 1.6 + node.energy * 3.2;
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${(node.energy * 0.38).toFixed(3)})`;
-          ctx.fill();
-        }
-      }
-
-      // 2. Subtle hairline connector web between closest energized dots near cursor
-      if (pointer.active) {
-        const activeNodes: DraftNode[] = [];
-        for (let i = 0; i < nodes.length; i++) {
-          if (nodes[i].energy > 0.24) activeNodes.push(nodes[i]);
-        }
-        const maxLinkDist = GRID_STEP * 1.62;
-        for (let i = 0; i < activeNodes.length; i++) {
-          const a = activeNodes[i];
-          for (let j = i + 1; j < activeNodes.length; j++) {
-            const b = activeNodes[j];
-            const dist = Math.hypot(a.x - b.x, a.y - b.y);
-            if (dist < maxLinkDist) {
-              const alpha =
-                Math.min(a.energy, b.energy) * (1 - dist / maxLinkDist) * 0.24;
-              ctx.beginPath();
-              ctx.moveTo(a.x, a.y);
-              ctx.lineTo(b.x, b.y);
-              ctx.strokeStyle = `rgba(${ink.r}, ${ink.g}, ${ink.b}, ${alpha.toFixed(3)})`;
-              ctx.lineWidth = 0.85;
-              ctx.stroke();
+              nd.vy = (nd.vy + force) * damping;
+              nd.y += nd.vy * edgePin;
+              nd.energy = p.lerp(
+                nd.energy,
+                targetEnergy,
+                targetEnergy > nd.energy ? 0.25 : 0.065
+              );
+              if (nd.energy > maxLineEnergy) maxLineEnergy = nd.energy;
+            } else {
+              nd.y = restY;
+              nd.energy = 0;
             }
           }
+
+          // Blend stroke hue smoothly from calm muted ink toward the line's resume palette color on interaction
+          const c = palette[line.colorIndex];
+          const mix = Math.min(1, 0.35 + maxLineEnergy * 0.65);
+          const r = p.lerp(muted.r, c.r, mix);
+          const g = p.lerp(muted.g, c.g, mix);
+          const b = p.lerp(muted.b, c.b, mix);
+
+          // Subtle center-screen quiet envelope so typography always stays effortless to read
+          const vNorm = Math.abs((line.nodes[0].baseY / h) - 0.5) * 2;
+          const quietBoost = p.lerp(0.68, 1.0, vNorm);
+          const alpha =
+            Math.min(0.68, line.baseAlpha * quietBoost + maxLineEnergy * 0.38) *
+            255;
+          const weight = line.baseWeight + maxLineEnergy * 1.15;
+
+          // Draw smooth continuous curve using p5 v2 spline vertices (ends: INCLUDE passes through every node)
+          p.stroke(r, g, b, alpha);
+          p.strokeWeight(weight);
+
+          p.beginShape();
+          for (let s = 0; s < nCount; s++) {
+            p.splineVertex(nodes[s].x, nodes[s].y);
+          }
+          p.endShape();
         }
-      }
+      };
 
-      // 3. Click-triggered concentric drafted ripple rings
-      for (let i = ripples.length - 1; i >= 0; i--) {
-        const rp = ripples[i];
-        rp.radius += (rp.maxRadius - rp.radius) * 0.068 + 1.8;
-        rp.alpha *= 0.945;
-
-        if (rp.alpha < 0.02 || rp.radius >= rp.maxRadius) {
-          ripples.splice(i, 1);
-          continue;
-        }
-
-        const c = palette[rp.colorIndex];
-        ctx.beginPath();
-        ctx.arc(rp.x, rp.y, rp.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${rp.alpha.toFixed(3)})`;
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        if (rp.radius > 24) {
-          ctx.save();
-          ctx.setLineDash([4, 6]);
-          ctx.beginPath();
-          ctx.arc(rp.x, rp.y, rp.radius * 0.78, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${(rp.alpha * 0.45).toFixed(3)})`;
-          ctx.lineWidth = 1;
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      // 4. Organic flow-field ink ribbons parting smoothly around the viewport center quiet zone
-      for (let i = 0; i < particles.length; i++) {
-        const p = particles[i];
-        p.prevX = p.x;
-        p.prevY = p.y;
-        p.life += 1;
-
-        const n = noise(
-          p.x * noiseScale + time * 0.85,
-          p.y * noiseScale + p.seedOffset * 0.01 - time * 0.4
-        );
-        const angle = n * Math.PI * 2.8;
-        p.vx += (Math.cos(angle) * p.speed - p.vx) * 0.11;
-        p.vy += (Math.sin(angle) * p.speed - p.vy) * 0.11;
-
-        const qdx = (p.x - cx) / quietRx;
-        const qdy = (p.y - cy) / quietRy;
-        const qDist = Math.hypot(qdx, qdy);
-        if (qDist < 1.32 && qDist > 0.01) {
-          const push = (1.32 - qDist) * 0.24;
-          p.vx += (qdx / qDist) * push - (qdy / qDist) * push * 0.35;
-          p.vy += (qdy / qDist) * push + (qdx / qDist) * push * 0.35;
-        }
-
-        if (pointer.active) {
-          const dx = p.x - pointer.x;
-          const dy = p.y - pointer.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < pointerRadius * 1.15 && dist > 1) {
-            const f = (1 - dist / (pointerRadius * 1.15)) * 0.55;
-            p.vx +=
-              (-dy / dist) * f * 0.8 +
-              (dx / dist) * f * 0.45 +
-              pointer.vx * f * 0.18;
-            p.vy +=
-              (dx / dist) * f * 0.8 +
-              (dy / dist) * f * 0.45 +
-              pointer.vy * f * 0.18;
+      const updatePlucks = () => {
+        for (let i = plucks.length - 1; i >= 0; i--) {
+          const pw = plucks[i];
+          pw.radius += 9.5;
+          pw.alpha *= 0.94;
+          if (pw.alpha < 0.02 || pw.radius >= pw.maxRadius) {
+            plucks.splice(i, 1);
           }
         }
+      };
 
-        p.x += p.vx;
-        p.y += p.vy;
+      p.setup = () => {
+        p.randomSeed(seed);
+        p.noiseSeed(seed);
+        p.pixelDensity(Math.min(window.devicePixelRatio || 1, 2));
+        const canvas = p.createCanvas(window.innerWidth, window.innerHeight);
+        canvas.style("display", "block");
+        buildLines(p.width, p.height);
 
-        p.trail.push({ x: p.x, y: p.y });
-        if (p.trail.length > MAX_TRAIL) {
-          p.trail.shift();
+        if (reducedMotion) {
+          p.clear();
+          drawLines(p.width, p.height, false);
+          p.noLoop();
         }
+      };
 
-        const lifeT = p.life / p.maxLife;
-        const lifeFade =
-          lifeT < 0.16
-            ? lifeT / 0.16
-            : lifeT > 0.78
-              ? (1 - lifeT) / 0.22
-              : 1;
-        const centerFade = Math.min(1, Math.max(0.18, (qDist - 0.65) / 0.7));
-        const baseAlpha = lifeFade * centerFade * 0.28;
+      p.draw = () => {
+        time += 0.012;
 
-        if (p.trail.length > 2 && baseAlpha > 0.01) {
-          const c = palette[p.colorIndex];
-          ctx.lineCap = "round";
-          ctx.lineJoin = "round";
+        pointer.vx = (pointer.x - pointer.prevX) * 0.5;
+        pointer.vy = (pointer.y - pointer.prevY) * 0.5;
+        pointer.prevX = pointer.x;
+        pointer.prevY = pointer.y;
 
-          for (let s = 1; s < p.trail.length; s++) {
-            const ratio = s / p.trail.length;
-            const segAlpha = baseAlpha * ratio * ratio;
-            ctx.beginPath();
-            ctx.moveTo(p.trail[s - 1].x, p.trail[s - 1].y);
-            ctx.lineTo(p.trail[s].x, p.trail[s].y);
-            ctx.strokeStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${segAlpha.toFixed(3)})`;
-            ctx.lineWidth = p.width * (0.45 + ratio * 0.65);
-            ctx.stroke();
-          }
+        const currScroll = window.scrollY;
+        const deltaScroll = p.constrain(currScroll - lastScrollY, -40, 40);
+        lastScrollY = currScroll;
+        scrollVel = p.lerp(scrollVel, deltaScroll, 0.22);
 
-          const head = p.trail[p.trail.length - 1];
-          ctx.beginPath();
-          ctx.arc(head.x, head.y, p.width * 1.15, 0, Math.PI * 2);
-          ctx.fillStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${(baseAlpha * 1.45).toFixed(3)})`;
-          ctx.fill();
+        updatePlucks();
+        p.clear();
+        drawLines(p.width, p.height, true);
+      };
+
+      p.windowResized = () => {
+        p.resizeCanvas(window.innerWidth, window.innerHeight);
+        buildLines(p.width, p.height);
+        if (reducedMotion) {
+          p.clear();
+          drawLines(p.width, p.height, false);
         }
+      };
 
-        const margin = 48;
+      const onPointerMove = (e: PointerEvent) => {
+        pointer.x = e.clientX;
+        pointer.y = e.clientY;
+        pointer.active = true;
+      };
+
+      const onPointerLeave = () => {
+        pointer.active = false;
+      };
+
+      // Click sends an elastic pluck wave across the magnetic lines & flips attract/repel mode
+      const onClick = (e: MouseEvent) => {
+        if (reducedMotion) return;
+        const target = e.target as HTMLElement | null;
         if (
-          p.life >= p.maxLife ||
-          p.x < -margin ||
-          p.x > width + margin ||
-          p.y < -margin ||
-          p.y > height + margin
+          target &&
+          target.closest(
+            "a, button, input, textarea, select, label, [role='button'], [role='dialog']"
+          )
         ) {
-          particles[i] = spawnParticle(false);
+          return;
         }
-      }
+        magnetMode *= -1;
+        plucks.push({
+          x: e.clientX,
+          y: e.clientY,
+          radius: 8,
+          maxRadius: Math.max(
+            320,
+            Math.min(680, Math.hypot(p.width, p.height) * 0.52)
+          ),
+          alpha: 1,
+          sign: magnetMode,
+        });
+      };
+
+      const onVisibilityChange = () => {
+        if (reducedMotion) return;
+        if (document.hidden) {
+          p.noLoop();
+        } else {
+          p.loop();
+        }
+      };
+
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+      document.addEventListener("pointerleave", onPointerLeave, {
+        passive: true,
+      });
+      window.addEventListener("click", onClick);
+      document.addEventListener("visibilitychange", onVisibilityChange);
+
+      const originalRemove = p.remove.bind(p);
+      p.remove = () => {
+        window.removeEventListener("pointermove", onPointerMove);
+        document.removeEventListener("pointerleave", onPointerLeave);
+        window.removeEventListener("click", onClick);
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        originalRemove();
+      };
     };
 
-    rafId = requestAnimationFrame(tick);
+    const instance = new p5(sketch, container);
 
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener("resize", buildScene);
-      window.removeEventListener("pointermove", handlePointerMove);
-      document.removeEventListener("pointerleave", handlePointerLeave);
-      window.removeEventListener("click", handleClick);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      instance.remove();
     };
   }, []);
 
@@ -625,8 +406,6 @@ export default function BackgroundArtCanvas() {
       ref={containerRef}
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-[1] overflow-hidden"
-    >
-      <canvas ref={canvasRef} className="block w-full h-full" />
-    </div>
+    />
   );
 }
