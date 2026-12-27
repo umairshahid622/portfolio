@@ -56,12 +56,14 @@ export default function App() {
 
       <main className="relative z-10 w-full">
         <SectionTimeline
+          className="relative z-20"
           timeline={createHomeTimeline}
           onReducedMotion={applyHomeReducedMotion}
         >
           <Home navbarRef={navbarRef} accentColor={HERO_ACCENT} />
         </SectionTimeline>
         <SectionTimeline
+          className="relative z-10 motion-safe:-mt-[100vh]"
           timeline={createAboutTimeline}
           onReducedMotion={applyAboutReducedMotion}
         >

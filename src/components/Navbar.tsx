@@ -184,7 +184,8 @@ const Navbar = forwardRef<NavbarHandle, NavbarProps>(function Navbar(
 
       let matchedId: string | null = null;
 
-      for (const id of TRACKED_SECTION_IDS) {
+      for (let i = TRACKED_SECTION_IDS.length - 1; i >= 0; i--) {
+        const id = TRACKED_SECTION_IDS[i];
         const flowEl = getSectionFlowElement(id);
         if (!flowEl) continue;
 

@@ -254,7 +254,7 @@ export function createAboutTimeline(
   ScrollTrigger.create({
     id: "about-entry-reveal",
     trigger: section,
-    start: "top 55%",
+    start: "top 2%",
     onEnter: () => {
       entryTl.timeScale(1).play();
     },

@@ -30,6 +30,7 @@ export function createHomeTimeline(scopeEl: HTMLElement): SectionTimelineResult 
   }
 
   // Dedicated outer wrappers start neutral so Home's intro animation runs untouched
+  gsap.set(section, { autoAlpha: 1 });
   gsap.set([...exitLetters, ...exitActions], {
     x: 0,
     opacity: 1,
@@ -45,10 +46,17 @@ export function createHomeTimeline(scopeEl: HTMLElement): SectionTimelineResult 
       trigger: section,
       pin: section,
       start: "top top",
-      end: () => `+=${Math.round(window.innerHeight * 0.65)}`,
-      scrub: 0.65,
+      end: () => `+=${Math.round(window.innerHeight * 0.52)}`,
+      scrub: 0.14,
       anticipatePin: 1,
       invalidateOnRefresh: true,
+      onLeave: () => {
+        // Guarantee Home never lingers behind About on fast wheel flicks
+        gsap.set(section, { autoAlpha: 0 });
+      },
+      onEnterBack: () => {
+        gsap.set(section, { autoAlpha: 1 });
+      },
     },
   });
 
@@ -97,6 +105,9 @@ export function createHomeTimeline(scopeEl: HTMLElement): SectionTimelineResult 
     );
   }
 
+  // Small silent tail so Home finishes clearing cleanly before About enters
+  tl.to({}, { duration: 0.1 });
+
   return tl;
 }
 
@@ -104,6 +115,8 @@ export function createHomeTimeline(scopeEl: HTMLElement): SectionTimelineResult 
  * Fallback for prefers-reduced-motion: keeps Home exit wrappers static with no pinning.
  */
 export function applyHomeReducedMotion(scopeEl: HTMLElement): void {
+  const section = scopeEl.querySelector<HTMLElement>("[data-home-section]");
+  if (section) gsap.set(section, { autoAlpha: 1 });
   gsap.set(
     scopeEl.querySelectorAll(
       "[data-home-exit-letter], [data-home-exit-designation], [data-home-exit-action]"
