@@ -6,6 +6,7 @@ import Experience from "./components/Experience";
 import Projects from "./components/Projects";
 import Contact from "./components/Contact";
 import Navbar, { type NavbarHandle } from "./components/Navbar";
+import BackgroundArtCanvas from "./components/BackgroundArtCanvas";
 import SectionTimeline from "./components/SectionTimeline";
 import {
   applyHomeReducedMotion,
@@ -47,6 +48,9 @@ export default function App() {
       >
         <div className="studio-paper-grain absolute inset-0" />
       </div>
+
+      {/* Fixed Full-App Interactive Algorithmic Art Layer (Drafted Currents) */}
+      <BackgroundArtCanvas />
 
       <Navbar ref={navbarRef} brandAccentColor={HERO_ACCENT} />
 
