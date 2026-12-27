@@ -5,278 +5,350 @@ import type { SectionTimelineResult } from "../components/SectionTimeline";
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Standalone pinned vertical-reel GSAP timeline for the Projects section.
+ * Standalone pinned GSAP timeline for the kinetic editorial Projects section.
  *
- * Choreography:
- * - Pins #projects and glides the left vertical showcase card reel smoothly through
- *   all 3 projects (01 -> 02 -> 03), keeping neighboring cards subtly peeking above & below.
- * - Active center card stays sharp at 1.0 scale/opacity while previous & next cards
- *   soften into depth (dimmed opacity, slight scale down, whisper blur).
- * - Whenever the active project changes, the outgoing project name fades upward cleanly
- *   and the next project name reveals letter-by-letter with a staggered GSAP animation
- *   while the counter rolls and the connector dot pulses to the new accent color.
+ * Storyboard choreography:
+ * - Act 0: Sliced "PROJECTS" top/bottom halves slide inward from opposite sides,
+ *          lock flush, a sharp purple horizontal cut line draws across, splits the
+ *          word vertically apart out of view, then retracts cleanly.
+ * - Act 1–3: Each project (01 Perfumora, 02 Personal AI Educator, 03 Smart Diet App)
+ *            enters sequentially with top meta bar, headline reveal, oversized accent
+ *            index gliding to the right edge, uppercase tagline, full-bleed dark
+ *            marquee ticker shooting across from the left, and numbered highlight
+ *            rows wiping in below.
  */
 export function createProjectsTimeline(
   scopeEl: HTMLElement
 ): SectionTimelineResult {
   const section = scopeEl.querySelector<HTMLElement>("[data-projects-section]");
-  const reelViewport = scopeEl.querySelector<HTMLElement>(
-    "[data-projects-reel-viewport]"
+  const intro = scopeEl.querySelector<HTMLElement>("[data-projects-intro]");
+  const sliceTop = scopeEl.querySelector<HTMLElement>(
+    "[data-projects-slice-top]"
   );
-  const track = scopeEl.querySelector<HTMLElement>(
-    "[data-projects-reel-track]"
+  const sliceBottom = scopeEl.querySelector<HTMLElement>(
+    "[data-projects-slice-bottom]"
   );
-  const cards = Array.from(
-    scopeEl.querySelectorAll<HTMLElement>("[data-project-card]")
+  const cutLine = scopeEl.querySelector<HTMLElement>(
+    "[data-projects-cut-line]"
   );
-  const rightPanel = scopeEl.querySelector<HTMLElement>(
-    "[data-projects-right-panel]"
-  );
-  const counterSlots = Array.from(
-    scopeEl.querySelectorAll<HTMLElement>("[data-project-counter-slot]")
-  );
-  const titleSlots = Array.from(
-    scopeEl.querySelectorAll<HTMLElement>("[data-project-title-slot]")
+  const slides = Array.from(
+    scopeEl.querySelectorAll<HTMLElement>("[data-project-slide]")
   );
 
-  if (!section || !reelViewport || !track || cards.length === 0) return;
+  if (!section || slides.length === 0) return;
 
-  const count = cards.length;
+  // Initial states: sliced "PROJECTS" offset horizontally, razor line hidden
+  const getSliceOffset = () => Math.min(260, Math.round(window.innerWidth * 0.22));
+  const getSplitDistance = () =>
+    Math.round(Math.max(window.innerHeight * 0.56, 360));
 
-  // Dynamically measure each naturally-sized card's vertical center relative to the track.
-  // offsetTop / offsetHeight stay unaffected by GSAP scale transforms.
-  let cardCenters: number[] = [];
-  const measureCardCenters = () => {
-    cardCenters = cards.map((card) => card.offsetTop + card.offsetHeight / 2);
-  };
-  measureCardCenters();
+  if (intro) {
+    gsap.set(intro, { autoAlpha: 1 });
+  }
+  if (sliceTop) {
+    gsap.set(sliceTop, { x: -getSliceOffset(), y: 0, opacity: 1 });
+  }
+  if (sliceBottom) {
+    gsap.set(sliceBottom, { x: getSliceOffset(), y: 0, opacity: 1 });
+  }
+  if (cutLine) {
+    gsap.set(cutLine, { scaleX: 0, opacity: 0, transformOrigin: "center center" });
+  }
 
-  const getTrackY = (activeFloat: number): number => {
-    if (cardCenters.length === 0) return 0;
-    const clamped = Math.max(0, Math.min(count - 1, activeFloat));
-    const lower = Math.floor(clamped);
-    const upper = Math.min(count - 1, Math.ceil(clamped));
-    const t = clamped - lower;
-    const centerY = gsap.utils.interpolate(
-      cardCenters[lower],
-      cardCenters[upper],
-      t
-    );
-    return -centerY;
-  };
+  // Hide all project slides initially until Act 0 clears the stage
+  slides.forEach((slide) => {
+    const meta = slide.querySelector("[data-slide-meta]");
+    const title = slide.querySelector("[data-slide-title]");
+    const indexEl = slide.querySelector("[data-slide-index]");
+    const tagline = slide.querySelector("[data-slide-tagline]");
+    const ticker = slide.querySelector("[data-slide-ticker]");
+    const rows = slide.querySelectorAll("[data-slide-row]");
+    const rowBars = slide.querySelectorAll("[data-slide-row-bar]");
 
-  const rootStyles = getComputedStyle(document.documentElement);
-  const resolveAccent = (el: HTMLElement): string => {
-    const name = el.dataset.accent;
-    if (name) {
-      const val = rootStyles.getPropertyValue(`--color-${name}`).trim();
-      if (val) return val;
+    gsap.set(slide, { autoAlpha: 0, pointerEvents: "none" });
+    if (meta) gsap.set(meta, { opacity: 0, y: -12 });
+    if (title) gsap.set(title, { opacity: 0, y: 44 });
+    if (indexEl) gsap.set(indexEl, { opacity: 0, x: -72, scale: 0.92 });
+    if (tagline) gsap.set(tagline, { opacity: 0, y: 14 });
+    if (ticker) {
+      gsap.set(ticker, { scaleX: 0, opacity: 1, transformOrigin: "left center" });
     }
-    return rootStyles.getPropertyValue("--color-purple").trim() || "#7b57f0";
-  };
-
-  const projectAccents = cards.map(resolveAccent);
-
-  // Depth-of-field styling on the vertical card reel:
-  // - Previous cards (above active) vanish cleanly to opacity: 0 before reaching "My Projects"
-  // - Active card stays sharp at 1.0 scale/opacity
-  // - Upcoming next card below peeks softly into view
-  const applyReelDepth = (activeFloat: number) => {
-    cards.forEach((card, idx) => {
-      const delta = idx - activeFloat; // < 0 = previous (above), 0 = active, > 0 = upcoming (below)
-
-      if (delta < -0.04) {
-        const upProgress = Math.min(1, Math.abs(delta) / 0.55);
-        const opacity = upProgress >= 0.98 ? 0 : gsap.utils.interpolate(1, 0, upProgress);
-        const scale = gsap.utils.interpolate(1, 0.92, upProgress);
-        gsap.set(card, {
-          opacity,
-          scale,
-          visibility: opacity === 0 ? "hidden" : "visible",
-          transformOrigin: "center center",
-        });
-        card.style.filter = "";
-        return;
-      }
-
-      const clamped = Math.min(Math.max(0, delta), 1.5);
-      const opacity =
-        clamped < 0.04
-          ? 1
-          : gsap.utils.interpolate(1, 0.32, Math.min(1, clamped));
-      const scale =
-        clamped < 0.04
-          ? 1
-          : gsap.utils.interpolate(1, 0.94, Math.min(1, clamped));
-      const blurPx =
-        clamped < 0.14
-          ? 0
-          : gsap.utils.interpolate(0, 2.0, Math.min(1, (clamped - 0.14) / 0.86));
-
-      gsap.set(card, {
-        opacity,
-        scale,
-        visibility: "visible",
-        transformOrigin: "center center",
-      });
-      card.style.filter = blurPx > 0.08 ? `blur(${blurPx.toFixed(2)}px)` : "";
-    });
-  };
-
-  // Outgoing title fades upward; incoming title reveals letter-by-letter with stagger
-  let currentIdx = -1;
-  const setActiveProject = (nextIdx: number, immediate = false) => {
-    const clamped = Math.max(0, Math.min(count - 1, nextIdx));
-    if (clamped === currentIdx) return;
-
-    const prevIdx = currentIdx;
-    currentIdx = clamped;
-
-    if (rightPanel) {
-      rightPanel.style.setProperty("--project-accent", projectAccents[clamped]);
+    if (rows.length > 0) gsap.set(rows, { opacity: 0, y: 20 });
+    if (rowBars.length > 0) {
+      gsap.set(rowBars, { scaleY: 0, transformOrigin: "top center" });
     }
-
-    if (immediate) {
-      counterSlots.forEach((el, idx) => {
-        gsap.set(el, { opacity: idx === clamped ? 1 : 0, y: 0 });
-      });
-      titleSlots.forEach((slot, idx) => {
-        const isActive = idx === clamped;
-        const letters = slot.querySelectorAll("[data-project-letter]");
-        gsap.set(slot, {
-          opacity: isActive ? 1 : 0,
-          y: 0,
-          pointerEvents: isActive ? "auto" : "none",
-        });
-        gsap.set(letters, {
-          opacity: isActive ? 1 : 0,
-          y: 0,
-          rotation: 0,
-        });
-      });
-      return;
-    }
-
-    // Counter transition: previous fades upward, next rises smoothly into view
-    counterSlots.forEach((el, idx) => {
-      gsap.killTweensOf(el);
-      if (idx === clamped) {
-        gsap.fromTo(
-          el,
-          { y: 16, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.42, delay: 0.08, ease: "power3.out" }
-        );
-      } else if (idx === prevIdx) {
-        gsap.to(el, {
-          y: -16,
-          opacity: 0,
-          duration: 0.24,
-          ease: "power2.in",
-        });
-      } else {
-        gsap.set(el, { opacity: 0, y: 16 });
-      }
-    });
-
-    // Title transition: outgoing name fades away upward -> next name reveals staggered letter-by-letter
-    titleSlots.forEach((slot, idx) => {
-      const letters = slot.querySelectorAll("[data-project-letter]");
-      gsap.killTweensOf(slot);
-      gsap.killTweensOf(letters);
-
-      if (idx === prevIdx) {
-        gsap.set(slot, { pointerEvents: "none" });
-        gsap.to(slot, {
-          y: -26,
-          opacity: 0,
-          duration: 0.26,
-          ease: "power2.in",
-        });
-      } else if (idx === clamped) {
-        gsap.set(slot, { y: 0, opacity: 1, pointerEvents: "auto" });
-        gsap.fromTo(
-          letters,
-          { y: 26, opacity: 0, rotation: 3 },
-          {
-            y: 0,
-            opacity: 1,
-            rotation: 0,
-            duration: 0.56,
-            delay: 0.14,
-            stagger: 0.024,
-            ease: "expo.out",
-            clearProps: "transform",
-          }
-        );
-      } else {
-        gsap.set(slot, { opacity: 0, y: 0, pointerEvents: "none" });
-        gsap.set(letters, { opacity: 0, y: 26, rotation: 3 });
-      }
-    });
-  };
-
-  // Initial state at Project 01
-  const state = { activeIndex: 0 };
-  gsap.set(track, { y: getTrackY(0) });
-  applyReelDepth(0);
-  setActiveProject(0, true);
-
-  const holdDur = 0.3;
-  const glideDur = 0.65;
+  });
 
   const tl = gsap.timeline({
     scrollTrigger: {
-      id: "projects-reel-timeline",
+      id: "projects-editorial-timeline",
       trigger: section,
       pin: section,
       start: "top top",
-      end: () => `+=${Math.round(window.innerHeight * 2.1)}`,
-      scrub: 0.7,
+      end: () => `+=${Math.round(window.innerHeight * 3.85)}`,
+      scrub: 0.65,
       anticipatePin: 1,
       invalidateOnRefresh: true,
-      onRefresh: () => {
-        measureCardCenters();
-        gsap.set(track, { y: getTrackY(state.activeIndex) });
-      },
     },
   });
 
-  let cursor = holdDur;
-  tl.to({}, { duration: holdDur }, 0);
+  let t = 0;
 
-  for (let i = 1; i < count; i++) {
-    tl.to(
-      state,
-      {
-        activeIndex: i,
-        duration: glideDur,
-        ease: "power2.inOut",
-        onUpdate: () => {
-          gsap.set(track, { y: getTrackY(state.activeIndex) });
-          applyReelDepth(state.activeIndex);
-          setActiveProject(Math.round(state.activeIndex));
-        },
-      },
-      cursor
+  // -------------------------------------------------------------------------
+  // ACT 0: Sliced "PROJECTS" Curtain Split (Frames 1 -> 6)
+  // -------------------------------------------------------------------------
+  // Frames 1 -> 2 -> 3: Opposite halves glide inward and snap flush together
+  if (sliceTop) {
+    tl.fromTo(
+      sliceTop,
+      { x: () => -getSliceOffset(), y: 0, opacity: 1 },
+      { x: 0, duration: 0.52, ease: "power3.out" },
+      t
     );
-
-    cursor += glideDur;
-    tl.to({}, { duration: holdDur }, cursor);
-    cursor += holdDur;
   }
+  if (sliceBottom) {
+    tl.fromTo(
+      sliceBottom,
+      { x: () => getSliceOffset(), y: 0, opacity: 1 },
+      { x: 0, duration: 0.52, ease: "power3.out" },
+      t
+    );
+  }
+  t += 0.5;
+
+  // Frames 3 -> 4: Sharp purple horizontal cut line draws out past both edges
+  if (cutLine) {
+    tl.set(cutLine, { opacity: 1 }, t);
+    tl.to(
+      cutLine,
+      {
+        scaleX: 1,
+        duration: 0.34,
+        ease: "power2.inOut",
+      },
+      t
+    );
+  }
+  t += 0.38;
+
+  // Frames 5 -> 6: Halves slice vertically apart & clear the stage
+  if (sliceTop) {
+    tl.to(
+      sliceTop,
+      {
+        y: () => -getSplitDistance(),
+        opacity: 0,
+        duration: 0.52,
+        ease: "power3.inOut",
+      },
+      t
+    );
+  }
+  if (sliceBottom) {
+    tl.to(
+      sliceBottom,
+      {
+        y: () => getSplitDistance(),
+        opacity: 0,
+        duration: 0.52,
+        ease: "power3.inOut",
+      },
+      t
+    );
+  }
+  t += 0.36;
+
+  // Retract razor line cleanly
+  if (cutLine) {
+    tl.to(
+      cutLine,
+      {
+        scaleX: 0,
+        opacity: 0,
+        duration: 0.28,
+        ease: "power2.in",
+      },
+      t
+    );
+  }
+  if (intro) {
+    tl.set(intro, { autoAlpha: 0 }, t + 0.3);
+  }
+  t += 0.14;
+
+  // -------------------------------------------------------------------------
+  // ACTS 1–3: Sequential Project Reveals (Frames 7 -> 10)
+  // -------------------------------------------------------------------------
+  const holdDuration = 0.72;
+
+  slides.forEach((slide, idx) => {
+    const meta = slide.querySelector("[data-slide-meta]");
+    const title = slide.querySelector("[data-slide-title]");
+    const indexEl = slide.querySelector("[data-slide-index]");
+    const tagline = slide.querySelector("[data-slide-tagline]");
+    const ticker = slide.querySelector("[data-slide-ticker]");
+    const rows = slide.querySelectorAll("[data-slide-row]");
+    const rowBars = slide.querySelectorAll("[data-slide-row-bar]");
+
+    // Make active slide visible & clickable
+    tl.set(slide, { autoAlpha: 1, pointerEvents: "auto" }, t);
+
+    // Top meta bar + giant headline sweep in
+    if (meta) {
+      tl.to(meta, { opacity: 1, y: 0, duration: 0.28, ease: "power2.out" }, t);
+    }
+    if (title) {
+      tl.to(
+        title,
+        { opacity: 1, y: 0, duration: 0.42, ease: "expo.out" },
+        t + 0.04
+      );
+    }
+
+    // Accent index number (01 / 02 / 03) enters near title, then glides cleanly right
+    if (indexEl) {
+      tl.to(
+        indexEl,
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 0.26,
+          ease: "power2.out",
+        },
+        t + 0.06
+      );
+      tl.to(
+        indexEl,
+        {
+          x: 0,
+          duration: 0.48,
+          ease: "power3.out",
+        },
+        t + 0.1
+      );
+    }
+
+    // Uppercase accent tagline arrives underneath title
+    if (tagline) {
+      tl.to(
+        tagline,
+        { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" },
+        t + 0.24
+      );
+    }
+
+    // Full-bleed dark marquee ticker shoots across from left -> right
+    if (ticker) {
+      tl.set(ticker, { transformOrigin: "left center" }, t + 0.3);
+      tl.to(
+        ticker,
+        {
+          scaleX: 1,
+          duration: 0.44,
+          ease: "power3.inOut",
+        },
+        t + 0.32
+      );
+    }
+
+    // Editorial numbered rows reveal sequentially with vertical accent bars
+    if (rows.length > 0) {
+      tl.to(
+        rows,
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.34,
+          stagger: 0.1,
+          ease: "power2.out",
+        },
+        t + 0.48
+      );
+    }
+    if (rowBars.length > 0) {
+      tl.to(
+        rowBars,
+        {
+          scaleY: 1,
+          duration: 0.3,
+          stagger: 0.1,
+          ease: "power3.out",
+        },
+        t + 0.52
+      );
+    }
+
+    // Reading hold on fully revealed project
+    t += 0.88 + holdDuration;
+
+    // Exit transition before the next project (skip exit on final project so it holds cleanly)
+    if (idx < slides.length - 1) {
+      tl.set(slide, { pointerEvents: "none" }, t);
+
+      if (rows.length > 0) {
+        tl.to(
+          rows,
+          {
+            opacity: 0,
+            y: -16,
+            duration: 0.24,
+            stagger: 0.04,
+            ease: "power2.in",
+          },
+          t
+        );
+      }
+      if (ticker) {
+        tl.set(ticker, { transformOrigin: "right center" }, t + 0.03);
+        tl.to(
+          ticker,
+          {
+            scaleX: 0,
+            duration: 0.3,
+            ease: "power3.in",
+          },
+          t + 0.04
+        );
+      }
+      if (tagline) {
+        tl.to(
+          tagline,
+          { opacity: 0, y: -12, duration: 0.22, ease: "power2.in" },
+          t + 0.06
+        );
+      }
+      if (title) {
+        tl.to(
+          title,
+          { opacity: 0, y: -32, duration: 0.28, ease: "power2.in" },
+          t + 0.06
+        );
+      }
+      if (indexEl) {
+        tl.to(
+          indexEl,
+          { opacity: 0, y: -24, duration: 0.24, ease: "power2.in" },
+          t + 0.06
+        );
+      }
+      if (meta) {
+        tl.to(
+          meta,
+          { opacity: 0, y: -10, duration: 0.2, ease: "power2.in" },
+          t + 0.08
+        );
+      }
+
+      tl.set(slide, { autoAlpha: 0 }, t + 0.36);
+      t += 0.38;
+    } else {
+      // Explicit trailing hold so the final project stays 100% revealed before unpinning
+      tl.to({}, { duration: holdDuration }, t - holdDuration);
+    }
+  });
 
   return {
     timeline: tl,
-    cleanup: () => {
-      cards.forEach((card) => {
-        card.style.filter = "";
-      });
-      counterSlots.forEach((el) => gsap.killTweensOf(el));
-      titleSlots.forEach((slot) => {
-        gsap.killTweensOf(slot);
-        gsap.killTweensOf(slot.querySelectorAll("[data-project-letter]"));
-      });
-    },
   };
 }
 
@@ -284,46 +356,33 @@ export function createProjectsTimeline(
  * Fallback for prefers-reduced-motion: displays Project 01 cleanly with no pinning or motion.
  */
 export function applyProjectsReducedMotion(scopeEl: HTMLElement): void {
-  const track = scopeEl.querySelector<HTMLElement>(
-    "[data-projects-reel-track]"
-  );
-  const cards = Array.from(
-    scopeEl.querySelectorAll<HTMLElement>("[data-project-card]")
-  );
-  const counterSlots = Array.from(
-    scopeEl.querySelectorAll<HTMLElement>("[data-project-counter-slot]")
-  );
-  const titleSlots = Array.from(
-    scopeEl.querySelectorAll<HTMLElement>("[data-project-title-slot]")
+  const intro = scopeEl.querySelector<HTMLElement>("[data-projects-intro]");
+  const slides = Array.from(
+    scopeEl.querySelectorAll<HTMLElement>("[data-project-slide]")
   );
 
-  if (track && cards[0]) {
-    gsap.set(track, { y: -(cards[0].offsetTop + cards[0].offsetHeight / 2) });
+  if (intro) {
+    gsap.set(intro, { autoAlpha: 0 });
   }
 
-  cards.forEach((card, idx) => {
-    card.style.filter = "";
-    gsap.set(card, {
-      opacity: idx === 0 ? 1 : 0.3,
-      scale: idx === 0 ? 1 : 0.94,
+  slides.forEach((slide, idx) => {
+    const isFirst = idx === 0;
+    gsap.set(slide, {
+      autoAlpha: isFirst ? 1 : 0,
+      pointerEvents: isFirst ? "auto" : "none",
     });
-  });
-
-  counterSlots.forEach((el, idx) => {
-    gsap.set(el, { opacity: idx === 0 ? 1 : 0, y: 0 });
-  });
-
-  titleSlots.forEach((slot, idx) => {
-    const isActive = idx === 0;
-    gsap.set(slot, {
-      opacity: isActive ? 1 : 0,
-      y: 0,
-      pointerEvents: isActive ? "auto" : "none",
+    gsap.set(
+      slide.querySelectorAll(
+        "[data-slide-meta], [data-slide-title], [data-slide-index], [data-slide-tagline], [data-slide-row]"
+      ),
+      { opacity: isFirst ? 1 : 0, x: 0, y: 0, scale: 1 }
+    );
+    gsap.set(slide.querySelectorAll("[data-slide-ticker]"), {
+      scaleX: isFirst ? 1 : 0,
+      opacity: isFirst ? 1 : 0,
     });
-    gsap.set(slot.querySelectorAll("[data-project-letter]"), {
-      opacity: isActive ? 1 : 0,
-      y: 0,
-      rotation: 0,
+    gsap.set(slide.querySelectorAll("[data-slide-row-bar]"), {
+      scaleY: isFirst ? 1 : 0,
     });
   });
 }

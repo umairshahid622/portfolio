@@ -5,11 +5,13 @@ export interface ProjectSlot {
   id: string;
   indexLabel: string;
   title: string;
+  highlightWord?: string;
   tagline: string;
   highlights: readonly string[];
   tags: readonly string[];
   accent: AccentColor;
   liveUrl?: string;
+  liveLabel?: string;
 }
 
 export const PROJECT_SLOTS: readonly ProjectSlot[] = [
@@ -19,6 +21,7 @@ export const PROJECT_SLOTS: readonly ProjectSlot[] = [
     title: "Perfumora",
     tagline: "3D Full-Stack E-Commerce Platform",
     liveUrl: "https://perfumora-fragnance.vercel.app/",
+    liveLabel: "perfumora-fragnance.vercel.app",
     highlights: [
       "Created a full-stack e-commerce platform with a 3D WebGL bottle customizer using React Three Fiber, GSAP, custom glass shaders, and procedural Web Audio.",
       "Built a multi-app repository with a Next.js storefront and Vite admin portal sharing a Supabase PostgreSQL backend, Resend receipts, and background removal.",
@@ -39,6 +42,7 @@ export const PROJECT_SLOTS: readonly ProjectSlot[] = [
     id: "personal-ai-educator",
     indexLabel: "02",
     title: "Personal AI Educator",
+    highlightWord: "AI",
     tagline: "AI Learning Platform · Final Year Project",
     highlights: [
       "Built an AI learning platform with Next.js and DeepSeek API structured prompting to generate course curriculum outlines and study notes on demand.",
@@ -77,228 +81,220 @@ export const PROJECT_SLOTS: readonly ProjectSlot[] = [
   },
 ];
 
-// Vertical gap between naturally-sized cards in the left vertical reel (px)
-const REEL_CARD_GAP = 56;
+function MarqueeSequence({ tags }: { tags: readonly string[] }) {
+  // Repeat each tag group enough times inside one half-track so wide viewports never show gaps
+  const repeated = [...tags, ...tags];
+  return (
+    <div className="flex items-center shrink-0">
+      {repeated.map((tag, idx) => (
+        <span
+          key={`${tag}-${idx}`}
+          className="inline-flex items-center whitespace-nowrap"
+        >
+          <span className="font-rubik text-[11px] sm:text-xs font-bold uppercase tracking-[0.2em] px-4 sm:px-5">
+            {tag}
+          </span>
+          <span
+            aria-hidden="true"
+            className="inline-block w-1 h-1 rounded-full bg-background/55 shrink-0"
+          />
+        </span>
+      ))}
+    </div>
+  );
+}
 
 export default function Projects() {
   const totalLabel = String(PROJECT_SLOTS.length).padStart(2, "0");
-  const initialProject = PROJECT_SLOTS[0];
 
   return (
     <section
       id="projects"
       data-projects-section
-      aria-labelledby="projects-heading"
-      className="relative h-screen w-full bg-transparent text-foreground overflow-hidden flex flex-col lg:block"
+      aria-label="Selected Projects"
+      className="relative h-screen w-full bg-transparent text-foreground overflow-hidden"
     >
-      {/* Top-Left Section Heading (normal flow on mobile/tablet so cards never overlap; absolute rail on lg+) */}
-      <div className="pointer-events-none shrink-0 lg:absolute lg:top-0 lg:inset-x-0 z-30 w-full max-w-7xl mx-auto px-5 sm:px-10 pt-20 sm:pt-24">
-        <h2
-          id="projects-heading"
-          className="pointer-events-auto font-display font-normal text-4xl sm:text-5xl md:text-6xl tracking-[0.02em] leading-none text-foreground"
-        >
-          <span className="text-purple">My</span> Projects
-        </h2>
+      {/* ACT 0: Sliced "PROJECTS" Curtain-Split Intro Overlay */}
+      <div
+        data-projects-intro
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center overflow-hidden px-4 sm:px-8"
+      >
+        <div className="relative inline-flex items-center justify-center select-none">
+          {/* Top Half of "PROJECTS" (slides from left -> center -> splits upward) */}
+          <span
+            data-projects-slice-top
+            className="font-rubik font-black uppercase text-[clamp(3.2rem,14vw,11.5rem)] tracking-[0.06em] leading-[0.9] text-foreground block will-change-transform"
+            style={{ clipPath: "inset(0 0 50% 0)" }}
+          >
+            Projects
+          </span>
+
+          {/* Bottom Half of "PROJECTS" (slides from right -> center -> splits downward) */}
+          <span
+            data-projects-slice-bottom
+            className="font-rubik font-black uppercase text-[clamp(3.2rem,14vw,11.5rem)] tracking-[0.06em] leading-[0.9] text-foreground block absolute inset-0 will-change-transform"
+            style={{ clipPath: "inset(50% 0 0 0)" }}
+          >
+            Projects
+          </span>
+
+          {/* Horizontal Purple Razor Cut Line */}
+          <span
+            data-projects-cut-line
+            className="projects-cut-line absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[3px] sm:h-[4px] w-[112%] origin-center rounded-full will-change-transform"
+          />
+        </div>
       </div>
 
-      {/* Main Responsive Stage: Stacked (Title -> Card Reel) on <lg; Split (Card Reel | Title) on lg+ */}
-      <div className="relative flex-1 min-h-0 lg:h-full w-full max-w-7xl mx-auto px-5 sm:px-10 flex flex-col lg:grid lg:grid-cols-12 lg:items-center gap-2 lg:gap-0 pb-4 lg:pb-0">
-        {/* Card Reel Column (Bottom flex-1 on <lg, Left 7 cols on lg+) */}
-        <div
-          data-projects-reel-viewport
-          className="projects-reel-mask order-2 lg:order-1 flex-1 min-h-0 lg:flex-none lg:col-span-7 relative lg:h-full w-full overflow-hidden flex items-center"
-        >
-          <div
-            data-projects-reel-track
-            className="absolute inset-x-0 top-[42%] lg:top-1/2 flex flex-col items-center lg:items-start lg:mt-[28px] will-change-transform"
-            style={{
-              gap: REEL_CARD_GAP,
-            }}
-          >
-            {PROJECT_SLOTS.map((project, idx) => (
-              <article
-                key={project.id}
-                data-project-card
-                data-project-index={idx}
-                data-accent={project.accent}
-                aria-label={`${project.title} showcase card`}
-                style={
-                  {
-                    "--project-accent": ACCENT_VAR[project.accent],
-                  } as CSSProperties
-                }
-                className="projects-reel-card w-full max-w-[620px] rounded-2xl border p-4 sm:p-6 flex flex-col shrink-0 will-change-transform"
-              >
-                {/* Top Tagline Header */}
-                <div className="flex items-center justify-between gap-2.5 sm:gap-3 pb-2.5 sm:pb-3 border-b border-card-border/70">
-                  <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                    <span
-                      aria-hidden="true"
-                      className="projects-bullet-dot inline-block w-2 h-2 rounded-full shrink-0"
-                    />
-                    <p className="font-rubik text-[13px] sm:text-[15px] font-bold tracking-[-0.015em] leading-snug text-foreground sm:truncate">
-                      {project.tagline}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    {project.liveUrl && (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Open ${project.title} live site in a new tab`}
-                        className="projects-live-link group font-rubik inline-flex items-center gap-1 rounded-md border px-2 sm:px-2.5 py-1 text-[10.5px] sm:text-[11px] font-semibold tracking-tight leading-none"
-                      >
-                        <span>Live</span>
-                        <svg
-                          aria-hidden="true"
-                          viewBox="0 0 12 12"
-                          fill="none"
-                          className="w-2.5 h-2.5 transition-transform duration-200 group-hover:translate-x-[1px] group-hover:-translate-y-[1px]"
-                        >
-                          <path
-                            d="M3.5 8.5L8.5 3.5M8.5 3.5H4.25M8.5 3.5V7.75"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </a>
-                    )}
-                    <span className="projects-tag-pill font-body shrink-0 inline-flex items-center rounded-md border px-1.5 sm:px-2 py-1 text-[10px] sm:text-[10.5px] font-bold tabular-nums leading-none">
-                      {project.indexLabel}
+      {/* ACTS 1–3: Full-Viewport Kinetic Editorial Project Slides */}
+      <div className="relative z-20 h-full w-full">
+        {PROJECT_SLOTS.map((project, idx) => {
+          const words = project.title.split(" ");
+          const hasHighlightWord = Boolean(project.highlightWord);
+
+          return (
+            <article
+              key={project.id}
+              data-project-slide={idx}
+              data-accent={project.accent}
+              aria-label={`${project.title} — project ${project.indexLabel} of ${totalLabel}`}
+              style={
+                {
+                  "--project-accent": ACCENT_VAR[project.accent],
+                } as CSSProperties
+              }
+              className="absolute inset-0 h-full w-full flex flex-col justify-center pt-20 pb-8 sm:pt-24 sm:pb-12 overflow-hidden"
+            >
+              {/* Top Header Rail: Meta Bar + Giant Title / Number + Tagline */}
+              <div className="w-full max-w-7xl mx-auto px-5 sm:px-10">
+                {/* Meta Bar */}
+                <div
+                  data-slide-meta
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 mb-3 sm:mb-4 will-change-transform"
+                >
+                  <p className="font-body text-[10.5px] sm:text-xs font-bold uppercase tracking-[0.2em] text-muted tabular-nums">
+                    Selected Work{" "}
+                    <span aria-hidden="true" className="mx-1.5 opacity-60">
+                      ·
                     </span>
-                  </div>
-                </div>
+                    {project.indexLabel} / {totalLabel}
+                  </p>
 
-                {/* Project Highlights Bullet Points */}
-                <ul className="font-body space-y-2 sm:space-y-2.5 py-3 sm:py-4 text-[12px] sm:text-[13.5px] font-medium leading-[1.46] sm:leading-[1.52] text-foreground/80">
-                  {project.highlights.map((point, pointIdx) => (
-                    <li key={pointIdx} className="flex items-start gap-2 sm:gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="projects-bullet-dot mt-[0.5em] inline-block w-1.5 h-1.5 rounded-full shrink-0"
-                      />
-                      <span>{point}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* Bottom Tech Tags */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-2.5 sm:pt-3 border-t border-card-border/70">
-                  {project.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="projects-tag-pill font-body inline-flex items-center rounded-md border px-2 sm:px-2.5 py-0.5 sm:py-1 text-[10.5px] sm:text-[11px] font-semibold tracking-tight leading-none"
+                  {project.liveUrl && project.liveLabel && (
+                    <a
+                      href={project.liveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="projects-live-url inline-flex items-center gap-1 font-body text-[10.5px] sm:text-xs font-bold uppercase tracking-[0.16em]"
                     >
-                      {tag}
-                    </span>
-                  ))}
+                      <span>{project.liveLabel}</span>
+                      <span aria-hidden="true" className="text-[11px] leading-none">
+                        ↗
+                      </span>
+                    </a>
+                  )}
                 </div>
-              </article>
-            ))}
-          </div>
-        </div>
 
-        {/* Counter & Staggered Project Titles (Top strip below heading on <lg, Right 5 cols on lg+) */}
-        <div
-          data-projects-right-panel
-          style={
-            {
-              "--project-accent": ACCENT_VAR[initialProject.accent],
-            } as CSSProperties
-          }
-          className="order-1 lg:order-2 shrink-0 lg:col-span-5 relative flex items-center pt-3 sm:pt-4 lg:pl-10 lg:pt-14"
-        >
-          {/* Stacked Counter + Staggered Letter Title Slots */}
-          <div className="w-full">
-            {/* Project Index Counter: 01 / 03 */}
-            <div className="font-body text-xs sm:text-sm font-bold tracking-[0.2em] mb-1.5 sm:mb-2 lg:mb-3 tabular-nums flex items-center">
-              <span className="relative inline-block w-7 h-5 overflow-hidden">
-                {PROJECT_SLOTS.map((project, idx) => (
+                {/* Hero Title Row + Right-Aligned Oversized Accent Index */}
+                <div className="flex items-start justify-between gap-4 sm:gap-8">
+                  <div className="min-w-0 flex-1 overflow-hidden pb-1">
+                    <h2
+                      data-slide-title
+                      className="font-rubik font-black uppercase text-[clamp(2.25rem,6.4vw,5.4rem)] tracking-[-0.02em] leading-[0.98] text-foreground flex flex-wrap items-baseline gap-x-[0.24em] gap-y-[0.1em] will-change-transform"
+                    >
+                      {hasHighlightWord ? (
+                        words.map((word, wordIdx) => {
+                          const isHighlighted =
+                            word.toLowerCase() ===
+                            project.highlightWord?.toLowerCase();
+                          const isLast = wordIdx === words.length - 1;
+                          return (
+                            <span
+                              key={`${word}-${wordIdx}`}
+                              className={
+                                isHighlighted
+                                  ? "projects-accent-bg inline-block px-[0.2em] py-[0.02em] rounded-[2px] leading-[1.02]"
+                                  : "inline-block"
+                              }
+                            >
+                              {word}
+                              {isLast ? "." : ""}
+                            </span>
+                          );
+                        })
+                      ) : project.liveUrl ? (
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:opacity-80 transition-opacity inline-block"
+                        >
+                          {project.title}.
+                        </a>
+                      ) : (
+                        <span>{project.title}.</span>
+                      )}
+                    </h2>
+                  </div>
+
                   <span
-                    key={project.id}
-                    data-project-counter-slot={idx}
-                    style={
-                      {
-                        "--project-accent": ACCENT_VAR[project.accent],
-                      } as CSSProperties
-                    }
-                    className="projects-accent-text absolute inset-0 inline-flex items-center will-change-transform"
+                    data-slide-index
+                    aria-hidden="true"
+                    className="projects-accent-text shrink-0 font-rubik font-black text-[clamp(2.25rem,5.5vw,4.75rem)] leading-[0.92] tracking-[-0.03em] tabular-nums will-change-transform"
                   >
                     {project.indexLabel}
                   </span>
-                ))}
-              </span>
-              <span className="text-muted/65 mx-1">/</span>
-              <span className="text-muted/75">{totalLabel}</span>
-            </div>
+                </div>
 
-            {/* Reduced Display Project Titles (fade up on exit, stagger letters in on enter) */}
-            <div className="relative w-full min-h-[2.4rem] sm:min-h-[3.25rem] lg:min-h-[6rem]">
-              {PROJECT_SLOTS.map((project, idx) => {
-                const words = project.title.split(" ");
-                const titleContent = words.map((word, wordIdx) => {
-                  const isLastWord = wordIdx === words.length - 1;
-                  return (
-                    <span
-                      key={`${word}-${wordIdx}`}
-                      aria-hidden="true"
-                      className="inline-flex items-baseline"
+                {/* Uppercase Accent Tagline */}
+                <p
+                  data-slide-tagline
+                  className="projects-accent-text font-body mt-2.5 sm:mt-3.5 text-[11px] sm:text-xs md:text-[13px] font-bold uppercase tracking-[0.22em] will-change-transform"
+                >
+                  {project.tagline}
+                </p>
+              </div>
+
+              {/* Full-Bleed Dark Marquee Ticker Tape */}
+              <div
+                data-slide-ticker
+                aria-label={`${project.title} technologies`}
+                className="projects-ticker-bar w-full mt-4 sm:mt-6 py-2.5 sm:py-3 overflow-hidden will-change-transform origin-left"
+              >
+                <div className="projects-ticker-track">
+                  <MarqueeSequence tags={project.tags} />
+                  <MarqueeSequence tags={project.tags} />
+                </div>
+              </div>
+
+              {/* Numbered Editorial Highlight Rows */}
+              <div className="w-full max-w-7xl mx-auto px-5 sm:px-10 mt-5 sm:mt-7">
+                <ul className="divide-y divide-card-border border-y border-card-border">
+                  {project.highlights.map((point, pointIdx) => (
+                    <li
+                      key={pointIdx}
+                      data-slide-row
+                      className="projects-row flex items-stretch gap-3 sm:gap-5 py-3 sm:py-4 will-change-transform"
                     >
-                      {Array.from(word).map((char, charIdx) => (
-                        <span
-                          key={`${word}-${charIdx}`}
-                          data-project-letter
-                          className="inline-block will-change-transform"
-                        >
-                          {char}
-                        </span>
-                      ))}
-                      {isLastWord && (
-                        <span
-                          data-project-letter
-                          className="projects-accent-text inline-block will-change-transform"
-                        >
-                          .
-                        </span>
-                      )}
-                    </span>
-                  );
-                });
-
-                return (
-                  <h3
-                    key={project.id}
-                    data-project-title-slot={idx}
-                    aria-label={project.title}
-                    style={
-                      {
-                        "--project-accent": ACCENT_VAR[project.accent],
-                      } as CSSProperties
-                    }
-                    className="absolute inset-x-0 top-0 font-display font-normal text-[clamp(1.55rem,5.8vw,2.75rem)] lg:text-[clamp(1.75rem,3vw,2.75rem)] tracking-[0.02em] leading-[1.08] text-foreground flex flex-wrap items-baseline gap-x-[0.26em] will-change-transform"
-                  >
-                    {project.liveUrl ? (
-                      <a
-                        href={project.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Visit ${project.title} live website`}
-                        className="projects-title-link inline-flex flex-wrap items-baseline gap-x-[0.26em] focus-visible:outline-none"
-                      >
-                        {titleContent}
-                      </a>
-                    ) : (
-                      titleContent
-                    )}
-                  </h3>
-                );
-              })}
-            </div>
-          </div>
-        </div>
+                      <span
+                        aria-hidden="true"
+                        data-slide-row-bar
+                        className="projects-row-bar w-[3px] shrink-0 rounded-full origin-top will-change-transform"
+                      />
+                      <span className="projects-row-index font-body text-[11px] sm:text-xs font-bold tabular-nums tracking-[0.08em] pt-[0.2em] shrink-0">
+                        {String(pointIdx + 1).padStart(2, "0")}
+                      </span>
+                      <p className="font-body text-[12.5px] sm:text-[15px] md:text-[15.5px] font-medium leading-[1.52] text-foreground/85">
+                        {point}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

@@ -35,23 +35,6 @@ const WORK_EXPERIENCE: readonly ExperienceItem[] = [
     stack: "Flutter · Dart Isolates · GetX · CI/CD · Codacy",
   },
   {
-    id: "cyber-recon",
-    accent: "green",
-    watermarkDate: "2022",
-    badge: "Intern · During University",
-    shortDate: "Aug – Dec 2022",
-    role: "Front-End Developer Intern",
-    company: "Cyber Reconnaissance & Combat",
-    location: "Islamabad, Pakistan",
-    fullDate: "Aug 2022 – Dec 2022",
-    highlights: [
-      "Built the Orca Sentiment Analytics Dashboard and security monitoring modules in Angular with interactive filters, time-series charts, and sentiment breakdowns.",
-      "Standardized table pagination, status badges, and CSV/data export across shared views using Material UI, PrimeNG, and Bootstrap.",
-      "Added reactive forms and JWT role-based route guards, and split features into lazy-loaded feature modules and shared Angular services.",
-    ],
-    stack: "Angular · PrimeNG · Material UI · Bootstrap · JWT",
-  },
-  {
     id: "bx-technologies",
     accent: "purple",
     watermarkDate: "2024",
@@ -67,6 +50,23 @@ const WORK_EXPERIENCE: readonly ExperienceItem[] = [
       "Reduced initial bundle size and load times with route-based code splitting, image optimization, and component lazy loading.",
     ],
     stack: "React.js · Framer Motion · Figma · Code Splitting",
+  },
+  {
+    id: "cyber-recon",
+    accent: "green",
+    watermarkDate: "2022",
+    badge: "Intern · During University",
+    shortDate: "Aug – Dec 2022",
+    role: "Front-End Developer Intern",
+    company: "Cyber Reconnaissance & Combat",
+    location: "Islamabad, Pakistan",
+    fullDate: "Aug 2022 – Dec 2022",
+    highlights: [
+      "Built the Orca Sentiment Analytics Dashboard and security monitoring modules in Angular with interactive filters, time-series charts, and sentiment breakdowns.",
+      "Standardized table pagination, status badges, and CSV/data export across shared views using Material UI, PrimeNG, and Bootstrap.",
+      "Added reactive forms and JWT role-based route guards, and split features into lazy-loaded feature modules and shared Angular services.",
+    ],
+    stack: "Angular · PrimeNG · Material UI · Bootstrap · JWT",
   },
 ];
 
