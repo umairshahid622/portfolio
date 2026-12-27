@@ -126,41 +126,35 @@ body {
 }
 
 /* ==========================================================================
- * Studio Archival Paper Background (Dot Grid + Warm Lighting Vignette + Grain)
+ * Studio Archival Paper Background (Warm Lighting Vignette + Subtle Grain)
  * ========================================================================== */
 .studio-paper-bg {
   background-color: var(--color-background);
   background-image:
-    /* 1. Top warm sepia shadow (translucent over dots) */
+    /* 1. Top warm sepia shadow */
     linear-gradient(
       to bottom,
       color-mix(in srgb, var(--color-bg-vignette) 66%, transparent) 0%,
       color-mix(in srgb, var(--color-bg-vignette) 22%, transparent) 11%,
       transparent 28%
     ),
-    /* 2. Perimeter studio lens falloff (clear in lower-center so dots stay crisp) */
+    /* 2. Perimeter studio lens falloff */
     radial-gradient(
       ellipse 76% 70% at 50% 64%,
       transparent 46%,
       color-mix(in srgb, var(--color-bg-edge) 45%, transparent) 78%,
       color-mix(in srgb, var(--color-bg-vignette) 58%, transparent) 100%
     ),
-    /* 3. Precision archival drafting dot grid */
-    radial-gradient(
-      circle at center,
-      var(--color-bg-dot) 1.35px,
-      transparent 1.5px
-    ),
-    /* 4. Soft lower-center archival cream studio light */
+    /* 3. Soft lower-center archival cream studio light */
     radial-gradient(
       ellipse 72% 62% at 50% 74%,
       var(--color-bg-light) 0%,
       var(--color-background) 68%,
       var(--color-bg-edge) 100%
     );
-  background-size: 100% 100%, 100% 100%, 42px 42px, 100% 100%;
-  background-position: center, center, 21px 21px, center;
-  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+  background-size: 100% 100%, 100% 100%, 100% 100%;
+  background-position: center, center, center;
+  background-repeat: no-repeat, no-repeat, no-repeat;
 }
 
 .studio-paper-grain {

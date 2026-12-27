@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 interface PaletteRGB {
   r: number;
@@ -143,15 +143,12 @@ function readPaletteFromCSS(): PaletteRGB[] {
   return vars.map((name) => parseCssColor(styles.getPropertyValue(name)));
 }
 
-const DEFAULT_SEED = 2026;
 const GRID_STEP = 42; // Matches .studio-paper-bg drafting dot grid spacing in index.css
 const MAX_TRAIL = 26;
 
 export default function BackgroundArtCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [seed, setSeed] = useState(DEFAULT_SEED);
-  const [rippleCount, setRippleCount] = useState(0);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -161,6 +158,7 @@ export default function BackgroundArtCanvas() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const seed = Math.floor(1000 + Math.random() * 8999);
     const palette = readPaletteFromCSS();
     const ink = parseCssColor(
       getComputedStyle(document.documentElement).getPropertyValue(
@@ -361,7 +359,6 @@ export default function BackgroundArtCanvas() {
         alpha: 0.65,
         colorIndex,
       });
-      setRippleCount((c) => c + 1);
 
       for (const p of particles) {
         const dx = p.x - x;
@@ -621,50 +618,15 @@ export default function BackgroundArtCanvas() {
       window.removeEventListener("click", handleClick);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [seed]);
-
-  const shuffleSeed = () => {
-    setSeed((prev) => {
-      const next = Math.floor(1000 + Math.random() * 8999);
-      return next === prev ? next + 1 : next;
-    });
-  };
+  }, []);
 
   return (
-    <>
-      {/* Full-App Fixed Interactive Algorithmic Art Canvas */}
-      <div
-        ref={containerRef}
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-[1] overflow-hidden"
-      >
-        <canvas ref={canvasRef} className="block w-full h-full" />
-      </div>
-
-      {/* Subtle Floating Seed Controls Stamp (bottom-right across the app) */}
-      <div
-        data-bg-art-controls
-        className="pointer-events-auto fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-30 flex items-center gap-2 rounded-full border border-card-border/90 bg-card/75 backdrop-blur-sm px-3 py-1.5 shadow-sm select-none"
-      >
-        <span className="font-body text-[10px] sm:text-[10.5px] font-bold tracking-[0.14em] uppercase text-muted tabular-nums">
-          Seed #{seed}
-        </span>
-        <span aria-hidden="true" className="h-3 w-px bg-card-border" />
-        <button
-          type="button"
-          onClick={shuffleSeed}
-          className="font-rubik text-[10.5px] sm:text-[11px] font-semibold tracking-tight text-foreground/80 hover:text-pink transition-colors cursor-pointer focus-visible:outline-none"
-          aria-label="Generate a new algorithmic art seed"
-        >
-          New Pattern
-        </button>
-        {rippleCount > 0 && (
-          <span
-            aria-hidden="true"
-            className="hidden md:inline-block w-1.5 h-1.5 rounded-full bg-pink/70"
-          />
-        )}
-      </div>
-    </>
+    <div
+      ref={containerRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-[1] overflow-hidden"
+    >
+      <canvas ref={canvasRef} className="block w-full h-full" />
+    </div>
   );
 }
