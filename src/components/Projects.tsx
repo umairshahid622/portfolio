@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
+import ProjectsMotionWrapper from "../wrappers/ProjectsMotionWrapper";
 
 export interface ProjectSlot {
   id: string;
@@ -110,6 +111,7 @@ export default function Projects() {
   const totalLabel = String(PROJECT_SLOTS.length).padStart(2, "0");
 
   return (
+    <ProjectsMotionWrapper>
     <section
       id="projects"
       data-projects-section
@@ -357,5 +359,6 @@ export default function Projects() {
         })}
       </div>
     </section>
+    </ProjectsMotionWrapper>
   );
 }

@@ -8,9 +8,12 @@ import {
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import gsap from "gsap";
 import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
 import { SkillCardVisual, type SkillVisualId } from "./SkillCardVisuals";
+import SkillsMotionWrapper, {
+  type SkillCardGeometry,
+  type SkillsOverlayMotionApi,
+} from "../wrappers/SkillsMotionWrapper";
 
 type ConceptIconKind =
   | "a11y"
@@ -318,10 +321,7 @@ function SkillConceptIcon({ kind }: { kind: ConceptIconKind }) {
   }
 }
 
-const EXPAND_DURATION = 0.52;
-const COLLAPSE_DURATION = 0.34;
-
-function getExpandedTargetBox(): CardGeometry {
+function getExpandedTargetBox(): SkillCardGeometry {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const width = Math.min(Math.round(vw * 0.9), 660);
@@ -336,41 +336,36 @@ function getExpandedTargetBox(): CardGeometry {
 }
 
 export default function SkillsSection() {
+  return (
+    <SkillsMotionWrapper>
+      {(motion) => <SkillsSectionContent motion={motion} />}
+    </SkillsMotionWrapper>
+  );
+}
+
+function SkillsSectionContent({
+  motion,
+}: {
+  motion: SkillsOverlayMotionApi;
+}) {
   const fanWrapRefs = useRef<(HTMLDivElement | null)[]>([]);
   const deckCardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const hoverCardRefs = useRef<(HTMLElement | null)[]>([]);
   const overlayBackdropRef = useRef<HTMLDivElement>(null);
   const overlayCardRef = useRef<HTMLElement>(null);
-  const activeTweenRef = useRef<gsap.core.Timeline | null>(null);
   const isClosingRef = useRef(false);
 
   const [expanded, setExpanded] = useState<ExpandedState | null>(null);
 
-  // Measure the exact unrotated center, size, and cumulative rotation of card idx
-  const measureCardGeometry = useCallback((idx: number): CardGeometry | null => {
-    const hoverEl = hoverCardRefs.current[idx];
-    const deckEl = deckCardRefs.current[idx];
-    const fanEl = fanWrapRefs.current[idx];
-    if (!hoverEl) return null;
-
-    const rect = hoverEl.getBoundingClientRect();
-    const cx = rect.left + rect.width / 2;
-    const cy = rect.top + rect.height / 2;
-    const scale = Number(gsap.getProperty(hoverEl, "scale")) || 1;
-    const width = hoverEl.offsetWidth * scale;
-    const height = hoverEl.offsetHeight * scale;
-    const rotation =
-      (fanEl ? Number(gsap.getProperty(fanEl, "rotation")) || 0 : 0) +
-      (deckEl ? Number(gsap.getProperty(deckEl, "rotation")) || 0 : 0);
-
-    return {
-      left: cx - width / 2,
-      top: cy - height / 2,
-      width,
-      height,
-      rotation,
-    };
-  }, []);
+  const measureCardGeometry = useCallback(
+    (idx: number): SkillCardGeometry | null =>
+      motion.measureCardGeometry(
+        hoverCardRefs.current[idx],
+        deckCardRefs.current[idx],
+        fanWrapRefs.current[idx]
+      ),
+    [motion]
+  );
 
   const handleCardClick = useCallback(
     (idx: number) => {
@@ -396,276 +391,31 @@ export default function SkillsSection() {
     if (!expanded || isClosingRef.current) return;
     isClosingRef.current = true;
 
-    const cardEl = overlayCardRef.current;
-    const backdropEl = overlayBackdropRef.current;
-    const target = measureCardGeometry(expanded.index) ?? expanded.origin;
-
-    activeTweenRef.current?.kill();
-
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (!cardEl || reducedMotion) {
-      isClosingRef.current = false;
-      setExpanded(null);
-      return;
-    }
-
-    const skillChips = cardEl.querySelectorAll("[data-expanded-skill-chip]");
-    const countBadge = cardEl.querySelector("[data-expanded-skill-count]");
-    const closeBtn = cardEl.querySelector("[data-expanded-close-btn]");
-    const overlayContent = Array.from(cardEl.children);
-    const sourceCard = hoverCardRefs.current[expanded.index];
-
-    // Drop the hovered accent ring so the collapsing card matches the resting deck card
-    delete cardEl.dataset.hovered;
-
-    // Reveal the real deck card underneath (transparent) so we can crossfade into it
-    if (sourceCard) {
-      sourceCard.style.visibility = "visible";
-      gsap.set(sourceCard, { opacity: 0 });
-    }
-
-    const tl = gsap.timeline({
+    motion.playCollapse({
+      cardEl: overlayCardRef.current,
+      backdropEl: overlayBackdropRef.current,
+      sourceCard: hoverCardRefs.current[expanded.index],
+      target: measureCardGeometry(expanded.index) ?? expanded.origin,
       onComplete: () => {
-        if (sourceCard) gsap.set(sourceCard, { clearProps: "opacity" });
         isClosingRef.current = false;
         setExpanded(null);
       },
     });
-    activeTweenRef.current = tl;
-
-    // Fade the expanded layout out early so the shrinking shape never shows squished content
-    tl.to(
-      overlayContent,
-      { opacity: 0, duration: 0.16, ease: "power2.in" },
-      0.06
-    );
-
-    if (skillChips.length > 0) {
-      tl.to(
-        skillChips,
-        {
-          opacity: 0,
-          y: 8,
-          scale: 0.9,
-          duration: 0.14,
-          stagger: { amount: 0.06, from: "end" },
-          ease: "power2.in",
-        },
-        0
-      );
-    }
-
-    if (countBadge) {
-      tl.to(countBadge, { opacity: 0, scale: 0.85, duration: 0.12, ease: "power2.in" }, 0);
-    }
-    if (closeBtn) {
-      tl.to(closeBtn, { opacity: 0, scale: 0.75, duration: 0.12, ease: "power2.in" }, 0);
-    }
-
-    if (backdropEl) {
-      tl.to(
-        backdropEl,
-        {
-          opacity: 0,
-          duration: COLLAPSE_DURATION,
-          ease: "power2.inOut",
-        },
-        0.05
-      );
-    }
-
-    tl.to(
-      cardEl,
-      {
-        left: target.left,
-        top: target.top,
-        width: target.width,
-        height: target.height,
-        rotation: target.rotation,
-        borderRadius: 22,
-        duration: COLLAPSE_DURATION,
-        ease: "power3.inOut",
-      },
-      0.05
-    );
-
-    // Seamless crossfade: overlay shell dissolves into the real deck card as it lands
-    const crossfadeAt = 0.05 + COLLAPSE_DURATION * 0.6;
-    const crossfadeDur = COLLAPSE_DURATION * 0.4;
-    if (sourceCard) {
-      tl.to(
-        sourceCard,
-        { opacity: 1, duration: crossfadeDur, ease: "power1.out" },
-        crossfadeAt
-      );
-    }
-    tl.to(
-      cardEl,
-      { opacity: 0, duration: crossfadeDur, ease: "power1.in" },
-      crossfadeAt
-    );
-  }, [expanded, measureCardGeometry]);
+  }, [expanded, measureCardGeometry, motion]);
 
   // Run linear expansion from clicked card's exact slot -> centered card, then reveal all skills
   useLayoutEffect(() => {
     if (!expanded) return;
-
     const cardEl = overlayCardRef.current;
-    const backdropEl = overlayBackdropRef.current;
     if (!cardEl) return;
 
-    const { origin } = expanded;
-    const target = getExpandedTargetBox();
-    const skillChips = cardEl.querySelectorAll("[data-expanded-skill-chip]");
-    const countBadge = cardEl.querySelector("[data-expanded-skill-count]");
-    const closeBtn = cardEl.querySelector("[data-expanded-close-btn]");
-    const visualStage = cardEl.querySelector("[data-expanded-visual]");
-    const reducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    activeTweenRef.current?.kill();
-
-    if (reducedMotion) {
-      if (backdropEl) gsap.set(backdropEl, { opacity: 1 });
-      gsap.set(cardEl, {
-        left: target.left,
-        top: target.top,
-        width: target.width,
-        height: target.height,
-        rotation: 0,
-        borderRadius: 26,
-        transformOrigin: "center center",
-      });
-      gsap.set(skillChips, { opacity: 1, y: 0, scale: 1 });
-      if (countBadge) gsap.set(countBadge, { opacity: 1, y: 0, scale: 1 });
-      if (closeBtn) gsap.set(closeBtn, { opacity: 1, scale: 1 });
-      if (visualStage) gsap.set(visualStage, { scale: 1 });
-      return;
-    }
-
-    if (backdropEl) gsap.set(backdropEl, { opacity: 0 });
-    gsap.set(cardEl, {
-      left: origin.left,
-      top: origin.top,
-      width: origin.width,
-      height: origin.height,
-      rotation: origin.rotation,
-      borderRadius: 22,
-      transformOrigin: "center center",
+    return motion.playExpand({
+      cardEl,
+      backdropEl: overlayBackdropRef.current,
+      origin: expanded.origin,
+      target: getExpandedTargetBox(),
     });
-    gsap.set(skillChips, { opacity: 0, y: 16, scale: 0.86 });
-    if (countBadge) gsap.set(countBadge, { opacity: 0, y: 8, scale: 0.86 });
-    if (closeBtn) gsap.set(closeBtn, { opacity: 0, scale: 0.7 });
-    if (visualStage) gsap.set(visualStage, { scale: 0.92 });
-
-    const tl = gsap.timeline();
-    activeTweenRef.current = tl;
-
-    if (backdropEl) {
-      tl.to(
-        backdropEl,
-        {
-          opacity: 1,
-          duration: 0.34,
-          ease: "power2.out",
-        },
-        0
-      );
-    }
-
-    // Springy FLIP expansion from the clicked card's exact slot into viewport center
-    tl.to(
-      cardEl,
-      {
-        left: target.left,
-        top: target.top,
-        width: target.width,
-        height: target.height,
-        borderRadius: 26,
-        duration: EXPAND_DURATION,
-        ease: "back.out(1.22)",
-      },
-      0
-    );
-
-    // Organic elastic rotational settle as the tilted card straightens upright
-    tl.to(
-      cardEl,
-      {
-        rotation: 0,
-        duration: 0.66,
-        ease: "elastic.out(1, 0.56)",
-      },
-      0
-    );
-
-    if (visualStage) {
-      tl.to(
-        visualStage,
-        {
-          scale: 1,
-          duration: 0.54,
-          ease: "back.out(1.65)",
-          clearProps: "transform",
-        },
-        0.12
-      );
-    }
-
-    if (closeBtn) {
-      tl.to(
-        closeBtn,
-        {
-          opacity: 1,
-          scale: 1,
-          duration: 0.34,
-          ease: "back.out(1.8)",
-          clearProps: "transform",
-        },
-        0.26
-      );
-    }
-
-    if (countBadge) {
-      tl.to(
-        countBadge,
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.36,
-          ease: "back.out(1.6)",
-          clearProps: "transform",
-        },
-        0.28
-      );
-    }
-
-    // Staggered spring wave reveal of all skill icons & names
-    if (skillChips.length > 0) {
-      tl.to(
-        skillChips,
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.4,
-          stagger: 0.022,
-          ease: "back.out(1.55)",
-          clearProps: "transform",
-        },
-        0.3
-      );
-    }
-
-    return () => {
-      tl.kill();
-    };
-  }, [expanded]);
+  }, [expanded, motion]);
 
   // Lock background scroll & bind Escape + resize centering while expanded
   useEffect(() => {
@@ -681,15 +431,8 @@ export default function SkillsSection() {
     };
 
     const onResize = () => {
-      const cardEl = overlayCardRef.current;
-      if (!cardEl || isClosingRef.current) return;
-      const target = getExpandedTargetBox();
-      gsap.set(cardEl, {
-        left: target.left,
-        top: target.top,
-        width: target.width,
-        height: target.height,
-      });
+      if (isClosingRef.current) return;
+      motion.syncOverlayRect(overlayCardRef.current, getExpandedTargetBox());
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -700,7 +443,7 @@ export default function SkillsSection() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", onResize);
     };
-  }, [expanded, handleClose]);
+  }, [expanded, handleClose, motion]);
 
   const expandedSlot =
     expanded !== null ? SKILL_DECK_SLOTS[expanded.index] : null;

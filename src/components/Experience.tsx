@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
+import ExperienceMotionWrapper from "../wrappers/ExperienceMotionWrapper";
 
 export interface ExperienceItem {
   id: string;
@@ -75,6 +76,7 @@ const AXIS_TICKS = Array.from({ length: 64 }, (_, i) => i);
 
 export default function Experience() {
   return (
+    <ExperienceMotionWrapper>
     <section
       id="experience"
       data-experience-section
@@ -284,5 +286,6 @@ export default function Experience() {
         </div>
       </div>
     </section>
+    </ExperienceMotionWrapper>
   );
 }

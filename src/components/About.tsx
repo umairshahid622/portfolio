@@ -1,3 +1,5 @@
+import AboutMotionWrapper from "../wrappers/AboutMotionWrapper";
+
 const ABOUT_WORDS = [
   { text: "About", isAccent: false },
   { text: "Me", isAccent: true },
@@ -61,6 +63,7 @@ const DIAL_TICK_OUTER_R = 460;
 
 export default function About() {
   return (
+    <AboutMotionWrapper>
     <section
       id="about"
       data-about-section
@@ -271,5 +274,6 @@ export default function About() {
         </div>
       </div>
     </section>
+    </AboutMotionWrapper>
   );
 }

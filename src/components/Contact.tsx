@@ -8,6 +8,7 @@ import emailjs from "@emailjs/browser";
 import AppButton from "./AppButton";
 import FocusBorderOverlay from "./FocusBorderOverlay";
 import { ACCENT_VAR, type AccentColor } from "./LetterRevealHeading";
+import ContactMotionWrapper from "../wrappers/ContactMotionWrapper";
 
 const EMAILJS_SERVICE_ID = import.meta.env.VITE_APP_EMAILJS_SERVICE_ID || "";
 const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_APP_EMAILJS_TEMPLATE_ID || "";
@@ -248,6 +249,7 @@ export default function Contact() {
   };
 
   return (
+    <ContactMotionWrapper>
     <section
       id="contact"
       data-contact-section
@@ -630,5 +632,6 @@ export default function Contact() {
         </div>
       </div>
     </section>
+    </ContactMotionWrapper>
   );
 }
